@@ -1,0 +1,13 @@
+Planning des équipes – Laurenty
+
+Utilisation : ouvrez le fichier index.html (double-clic). Conservez les dossiers css, js et data à côté de index.html
+(ne retirez pas un fichier du dossier). Si vous recevez un .zip, extrayez d'abord tout son contenu.
+
+Dossiers
+- css/   : mise en page
+- js/    : le code, en 17 fichiers numérotés dans l'ordre de chargement (navigation, planning, marché, cahier des charges, carte, aide…)
+- data/  : les données du classeur Excel
+Internet est utile pour la météo, la carte satellite et l'export Excel.
+
+Collègue : il saisit ses données, puis Réglages > « Exporter mes saisies » et vous renvoie le fichier ;
+vous faites Réglages > « Importer des saisies ». Le tutoriel s'ouvre à la première ouverture (bouton « Aide »).
