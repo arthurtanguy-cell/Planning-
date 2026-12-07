@@ -164,39 +164,59 @@ table.cal td{vertical-align:top}table.cal td.s-ok .h,table.cal td.s-inc .h{font-
 .mapmsg{position:absolute;left:10px;right:60px;bottom:30px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
 .lg{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;background:#fff;border:2px solid #fff;box-shadow:0 0 0 1px #888}.lg.apx{background:#777;border:2px dashed #fff;box-shadow:0 0 0 1px #888}
 @media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}#mapBox{height:60vh}}
+
+.top.nonav{padding-bottom:14px}.grp{flex-wrap:wrap}@media(max-width:640px){.grp button{padding:8px 13px;font-size:15px;min-height:40px}.top h1{font-size:24px}}
+.tsum{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 6px}.tsum span{padding:8px 14px;border-radius:999px;font-weight:700}
+.tsum .r{background:#c0392b;color:#fff}.tsum .o{background:#d98a00;color:#fff}.tsum .g{background:#2f9e44;color:#fff}.tsum .n{background:var(--cg)}
+.todo{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-left:7px solid #9ca3af;border-radius:10px;background:var(--paper);margin:8px 0}
+.todo.l2{border-left-color:#c0392b;background:var(--warnbg)}.todo.l1{border-left-color:#d98a00}.todo .grow{flex:1 1 auto;min-width:0}.todo b{font-size:16px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.tcard{background:var(--paper);border:1px solid var(--line);border-left:8px solid #9ca3af;border-radius:12px;padding:12px 14px}.tcard[data-p]{cursor:pointer}
+.tstop{margin:7px 0}.cdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px #0003}
+.tstop .hr{display:inline-block;min-width:50px;font-weight:700}
+details.more{position:relative}details.more summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:600;background:var(--paper)}details.more summary::-webkit-details-marker{display:none}
+details.more .morebox{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:230px;box-shadow:0 6px 18px #0003}
+details.adv{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}details.adv>summary{cursor:pointer;font-weight:700}
+body.simple #pHead p.small.muted,body.simple #pBody p.small.muted,body.simple .crewc .xtra{display:none}
+.mine .tcard{font-size:18px;padding:16px 18px}.mine .mstop{border-top:1px solid var(--line);padding:12px 0}.mine .mstop:first-of-type{border-top:0}
+.mine .mnames{font-size:22px;font-weight:800}.mine .mcl{font-size:20px;font-weight:700}.mine .btnlink,.mine button{min-height:48px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px}.mine .acts2{display:flex;flex-wrap:wrap;gap:8px}
+@media print{body.pmy .top,body.pmy .noprint,body.pmy #errBanner{display:none!important}body.pmy main>section:not(#v-equipej){display:none!important}body.pmy .tcard{break-inside:avoid;border:1px solid #999}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="top">
   <div class="row">
-    <div><h1>Planning des équipes</h1><small>Chantier Bruxelles · source : Chantier_Bruxelles_2026_AT_Planning_Equipe_v9.xlsx · planning recalculé</small></div>
+    <div><h1>Planning des équipes</h1><small>Chantier Bruxelles · source : Chantier_Bruxelles_2026_AT_Planning_Equipe_v10.xlsx · planning recalculé</small></div>
     <div class="acts"><span class="sync" id="sync">Chargement…</span><button id="undoBtn" disabled aria-label="Annuler">↶ Annuler</button><button id="redoBtn" disabled aria-label="Rétablir">↷ Rétablir</button><button id="rulesBtn">Règles de planification</button></div>
   </div>
-  <div class="grp" id="grp"><button data-g="aff">Affichage</button><button data-g="sai">Saisie de données</button></div>
+  <div class="grp" id="grp"><button data-g="today">Aujourd’hui</button><button data-g="plan">Planning</button><button data-g="carte">Carte</button><button data-g="chant">Chantiers</button><button data-g="equipe">Équipe</button><button data-g="regl">Réglages</button></div>
   <nav id="nav">
-    <a href="#synthese" data-g="aff">Synthèse</a>
-    <a href="#planning" data-g="aff">Planning et tournées</a>
-    <a href="#meteo" data-g="aff">Météo & intempéries</a>
-    <a href="#restant" data-g="aff">Passages restants</a>
-    <a href="#carte" data-g="aff">Carte</a>
-    <a href="#compare" data-g="aff">Comparatif 2025 / 2026</a>
-    <a href="#interroger" data-g="aff">Interroger le tableau</a>
-    <a href="#marche" data-g="sai">Marché & prestations</a>
-    <a href="#skills" data-g="sai">Compétences & permis</a>
-    <a href="#supp" data-g="sai">Travaux supplémentaires</a>
-    <a href="#clients" data-g="sai">Clients & consignes</a>
-    <a href="#equipe" data-g="sai">Équipe & saisonniers</a>
-    <a href="#conges" data-g="sai">Congés</a>
-    <a href="#chomeco" data-g="sai">Chômage économique</a>
-    <a href="#cdc" data-g="sai">Cahier des charges</a>
-    <a href="#manuel" data-g="sai">Planning manuel</a>
-    <a href="#chantiers" data-g="sai">Chantiers ponctuels</a>
-    <a href="#machines" data-g="sai">Machines</a>
+    <a href="#planning" data-g="plan">Planning et tournées</a>
+    <a href="#equipej" data-g="plan">Mon équipe (contremaître)</a>
+    <a href="#meteo" data-g="plan">Météo & intempéries</a>
+    <a href="#manuel" data-g="plan">Planning manuel</a>
+    <a href="#marche" data-g="chant">Marché & prestations</a>
+    <a href="#clients" data-g="chant">Clients & consignes</a>
+    <a href="#cdc" data-g="chant">Cahier des charges</a>
+    <a href="#chantiers" data-g="chant">Chantiers ponctuels</a>
+    <a href="#supp" data-g="chant">Travaux supplémentaires</a>
+    <a href="#restant" data-g="chant">Passages restants</a>
+    <a href="#compare" data-g="chant">Comparatif 2025 / 2026</a>
+    <a href="#equipe" data-g="equipe">Équipe & saisonniers</a>
+    <a href="#conges" data-g="equipe">Congés</a>
+    <a href="#skills" data-g="equipe">Compétences & permis</a>
+    <a href="#chomeco" data-g="equipe">Chômage économique</a>
+    <a href="#reglages" data-g="regl">Réglages</a>
+    <a href="#machines" data-g="regl">Machines</a>
+    <a href="#interroger" data-g="regl">Interroger le tableau</a>
   </nav>
 </div>
 <main>
-  <section id="v-synthese" hidden><div id="synBody"></div></section>
+  <section id="v-today" hidden><div id="todayBody"></div>
+    <details id="synDet" class="card" style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;font-size:17px">Chiffres et détails (synthèse complète)</summary><div id="synBody" style="margin-top:12px"></div></details></section>
+  <section id="v-equipej" hidden class="mine"><div id="ejBody"></div></section>
+  <section id="v-reglages" hidden><div id="rgBody"></div></section>
   <section id="v-planning" hidden>
     <div class="bar">
       <select id="pSel" aria-label="Ouvrier"></select>
@@ -204,11 +224,9 @@ table.cal td{vertical-align:top}table.cal td.s-ok .h,table.cal td.s-inc .h{font-
       <select id="vSel" aria-label="Affichage"><option value="day">Jour</option><option value="week">Semaine</option><option value="month">Mois</option></select>
       <div class="wk"><button id="wPrev" aria-label="Période précédente">←</button><b id="wLbl"></b><button id="wNext" aria-label="Période suivante">→</button></div>
       <input type="date" id="wDate" aria-label="Aller à la date" style="width:170px">
-      <button class="ghost" id="wBusy">Prochaine semaine chargée →</button>
       <span class="grow"></span>
-      <button data-exp="week">Exporter (.xlsx)</button>
       <button class="pri" id="shareBtn">Imprimer / WhatsApp</button>
-      <button data-exp="copy">Copier</button>
+      <details class="more"><summary>Plus</summary><div class="morebox"><button class="ghost" id="wBusy">Prochaine semaine chargée →</button><button data-exp="week">Exporter (.xlsx)</button><button data-exp="copy">Copier</button></div></details>
     </div>
     <div id="pHead"></div>
     <div id="pNotice"></div><div id="pBody"></div><div id="pProp"></div>
@@ -431,9 +449,9 @@ const DEF={calTol:10,cap:8,pct:100,start:'07:00',pause:30,vBxl:25,vRoute:60,deto
 const PLANYEAR=2027;
 const SOLO=1.5;// pénalité : saisonnier seul sur un chantier
 // dates (UTC)
-const P0=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(Date.UTC(a,b-1,c))};
+const P0T=new Map();const P0t=s=>{let t=P0T.get(s);if(t===undefined){const[a,b,c]=s.split('-').map(Number);t=Date.UTC(a,b-1,c);P0T.set(s,t)}return t};const P0=s=>new Date(P0t(s));
 const iso=d=>d.toISOString().slice(0,10);
-const add=(s,n)=>{const d=P0(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const ADDC=new Map();const add=(s,n)=>{const k=s+'|'+n;let r=ADDC.get(k);if(r===undefined){r=new Date(P0t(s)+n*864e5).toISOString().slice(0,10);ADDC.set(k,r)}return r};
 const dow=s=>(P0(s).getUTCDay()+6)%7;
 const mon=s=>add(s,-dow(s));
 const wno=s=>{const d=P0(s);d.setUTCDate(d.getUTCDate()+3-dow(s));const y=new Date(Date.UTC(d.getUTCFullYear(),0,4));return 1+Math.round(((d-y)/864e5-3+(y.getUTCDay()+6)%7)/7)};
@@ -936,7 +954,7 @@ function renderEquipeTab(){
   $('#eVirt').innerHTML=C.virt.length?C.virt.map(v=>`<div class="card ch"><div class="hd"><div><h3>${esc(v.name)}</h3><div class="muted">${esc(v.zone)} · du ${dlab(v.d1)} au ${dlabY(v.d2)}</div></div><div style="text-align:right"><div class="num" style="font-size:22px;font-weight:600">${fh(v.h)}</div><div class="small muted">${v.days} jours de travail</div></div></div>
     <div class="bar" style="margin:10px 0 0"><button data-hire="${esc(v.name)}" class="pri">Ajouter à l’équipe…</button><button data-see="${esc(v.name)}" class="ghost">Voir son planning</button></div></div>`).join(''):'<div class="card muted">Aucun saisonnier supplémentaire nécessaire avec l’équipe et les règles actuelles.</div>';
   const by=S.eBy!=='liste',zopt=cur=>[...new Set(ZONES.concat(cur?[cur]:[]))].map(z=>`<option value="${esc(z)}" ${z===cur?'selected':''}>${esc(zl(z))}</option>`).join('');
-  const ROW=p=>{const[w,d]=hrs(p.name);return`<tr><td><b>${esc(p.name)}</b>${p.remarque?`<div class="muted small">${esc(p.remarque)}</div>`:''}</td><td><span class="pill ${p.fixe?'ok':'o'}">${esc(p.fixe?'Fixe · '+p.contrat:p.contrat)}</span></td><td><select class="sm" data-ezone="${esc(p.name)}" aria-label="Secteur de ${esc(p.name)}">${zopt(p.zone||'')}</select></td><td class="small">${MOISL[(p.m1||1)-1]} → ${MOISL[(p.m2||12)-1]}</td><td class="r">${fh(w)}</td><td class="r">${d}</td><td>${p.fixe?'':`<button class="sm ghost" data-eed="${esc(p.name)}">Modifier</button><button class="sm ghost danger" data-erm="${esc(p.name)}">Supprimer</button>`}<button class="sm ghost" data-see="${esc(p.name)}">Planning</button></td></tr>`};
+  const ROW=p=>{const[w,d]=hrs(p.name);return`<tr><td><b>${esc(p.name)}</b>${p.remarque?`<div class="muted small">${esc(p.remarque)}</div>`:''}</td><td><span class="pill ${p.fixe?'ok':'o'}">${esc(p.fixe?'Fixe · '+p.contrat:p.contrat)}</span></td><td><select class="sm" data-ezone="${esc(p.name)}" aria-label="Secteur de ${esc(p.name)}">${zopt(p.zone||'')}</select></td><td class="small">${MOISL[(p.m1||1)-1]} → ${MOISL[(p.m2||12)-1]}</td><td class="r">${fh(w)}</td><td class="r">${d}</td><td>${p.fixe?'':`<button class="sm ghost" data-eed="${esc(p.name)}">Modifier</button>`}<button class="sm ghost danger" data-erm="${esc(p.name)}">Supprimer</button><button class="sm ghost" data-see="${esc(p.name)}">Planning</button></td></tr>`};
   const sorted=PEOPLE.slice().sort((a,b)=>(b.fixe-a.fixe)||a.name.localeCompare(b.name));
   const zinfo=z=>{const l=PEOPLE.filter(p=>(p.zone||'Sans secteur')===z),v=C.virt.filter(p=>(p.zone||'Sans secteur')===z).length,hh=l.reduce((a,p)=>a+hrs(p.name)[0],0);return' · '+fh(hh)+' planifiées'+(v?' · + '+v+' saisonnier'+(v>1?'s':'')+' à recruter':'')};
   $('#eTbl').innerHTML=`<thead><tr><th>Nom</th><th>Contrat</th><th>Secteur</th><th>Présence</th><th class="r">H planifiées</th><th class="r">Jours</th><th></th></tr></thead><tbody>${by?zRows(sorted,p=>p.zone,7,ROW,zinfo):sorted.map(ROW).join('')}</tbody>`;
@@ -975,7 +993,7 @@ function stopHTML(s,name,d){
   return`${s.legH?`<div class="leg">↓ ${fm(s.legH)} · ${Math.round(s.legKm)} km</div>`:''}
   <div class="it ${ponct?'ponct':''} ${s.items.every(i=>i.done)?'done':''}" style="${code&&!ponct?'--c:'+ACTC[code]:''}">
   <div class="t"><span class="hr">${clock(s.arr)} → ${clock(s.dep)}</span><span>${fh(s.work)}</span></div>
-  <div><b>${esc(f.client)}</b>${f.site&&f.site!==f.client?' · '+esc(f.site):''}</div>
+  <div><i class="cdot" style="background:${clientColor(f.client)}"></i><b>${esc(f.client)}</b>${f.site&&f.site!==f.client?' · '+esc(f.site):''}</div>
   ${f.adr?`<div class="muted">${esc(f.adr)}${s.loc.approx?' · localisation approximative':''}</div>`:''}
   ${inf&&inf.has?`<div>${inf.arr?`<span class="tag w">Arrivée à ${esc(inf.arr)}</span>`:''}${inf.badge==='oui'?`<span class="tag w" title="${esc(inf.badgeNote||'')}">Badge requis${inf.badgeNote?' : '+esc(inf.badgeNote):''}</span>`:''}${inf.permis==='oui'?`<span class="tag w">Permis de travail requis${inf.permisNote?' : '+esc(inf.permisNote):''}</span>`:''}${+inf.noticeDays>0?`<span class="tag w">Prévenir ${esc(inf.noticeDays)} j ${inf.noticeType==='cal'?'':'ouvrables '}avant${inf.noticeWho?' ('+esc(inf.noticeWho)+')':''}</span>`:''}</div>${cons.length?`<div class="cons">${cons.join('<br>')}</div>`:''}`:''}
   <div class="sub">${infos.map(x=>`<div><span>${esc(x.act)}${x.passage?' · '+esc(x.passage):''}</span><span>${fh(x.it.h)}</span></div>`).join('')}</div>
@@ -1198,8 +1216,8 @@ function renderTeam(m){
     $('#pBody').innerHTML=tg+`<div class="scroll"><table class="team crewt"><thead><tr>${days.map(d=>`<th>${JOURS[dow(d)].slice(0,3)}. ${dlab(d)}<span class="wxh">${S.zone?wxChip(S.zone,d):WXZ().map(z=>isIntem(z,d)||((wxEval(z,d)||{}).lvl===2)?wxChip(z,d):'').join('')}</span></th>`).join('')}</tr></thead><tbody><tr>${days.map(d=>{
       if(D.feries[d])return`<td class="cell cg">Férié · ${esc(D.feries[d])}</td>`;
       const gs=crewsOf(ppl,d),ab=ppl.filter(p=>C.cg.get(p.name)?.has(d)),lib=ppl.filter(p=>!p.virtual&&!tour(p.name,d)&&!C.cg.get(p.name)?.has(d)&&inContract(p,d)&&!isIntem(p.zone,d)&&!fixRow(p.name,d)),fxs=ppl.filter(p=>fixRow(p.name,d)&&!tour(p.name,d));
-      return`<td class="cell" style="vertical-align:top">${gs.map(g=>{const t=g.t,h=t.work+(C.pr.inclTrav?t.travel:0),inc=h<C.minD(d)-0.01;const lab=[...new Set(t.stops.map(s=>{const f=itemInfo(s.items[0],g.names[0].name);return(s.items.some(i=>i.k==='ponct')?'★ ':'')+(f.client||'').slice(0,22)}))];
-        return`<div class="crewc ${inc?'inc':''}" data-p="${esc(g.names[0].name)}" data-d="${d}"><b>${esc(crewName(g))}</b><div class="h">${fh(t.work)}${t.travel?` <span class="muted">+ ${fm(t.travel)} trajet</span>`:''}${inc?' <span class="pill w">incomplète</span>':''}</div>${lab.slice(0,3).map(x=>`<div>${esc(x)}</div>`).join('')}${lab.length>3?`<div class="muted">+${lab.length-3}</div>`:''}</div>`}).join('')||(fxs.length?'':'<span class="muted">Aucun chantier</span>')}${fxs.length?fxHTML(d,fxs):''}${lib.length?`<div class="small" style="margin-top:6px"><b>Sans chantier (${lib.length})</b> : ${esc(lib.map(p=>p.name).join(', '))}</div>`:''}${ab.length?`<div class="muted small" style="margin-top:6px">Absents : ${esc(ab.map(p=>p.name).join(', '))}</div>`:''}</td>`}).join('')}</tr></tbody></table></div>
+      return`<td class="cell" style="vertical-align:top">${gs.map(g=>{const t=g.t,h=t.work+(C.pr.inclTrav?t.travel:0),inc=h<C.minD(d)-0.01;const labC={};const lab=[...new Set(t.stops.map(s=>{const f=itemInfo(s.items[0],g.names[0].name);const x=(s.items.some(i=>i.k==='ponct')?'★ ':'')+(f.client||'').slice(0,22);labC[x]=clientColor(f.client);return x}))];
+        return`<div class="crewc ${inc?'inc':''}" data-p="${esc(g.names[0].name)}" data-d="${d}" style="border-left:6px solid ${labC[lab[0]]||'#9ca3af'}"><b>${esc(crewName(g))}</b> <span class="muted small">${g.names.length} homme${g.names.length>1?'s':''}</span><div class="h">${fh(t.work)}${t.travel?` <span class="muted xtra">+ ${fm(t.travel)} trajet</span>`:''}${inc?' <span class="pill w">incomplète</span>':''}</div>${lab.slice(0,3).map(x=>`<div><i class="cdot" style="background:${labC[x]}"></i>${esc(x)}</div>`).join('')}${lab.length>3?`<div class="muted">+${lab.length-3}</div>`:''}</div>`}).join('')||(fxs.length?'':'<span class="muted">Aucun chantier</span>')}${fxs.length?fxHTML(d,fxs):''}${lib.length?`<div class="small" style="margin-top:6px"><b>Sans chantier (${lib.length})</b> : ${esc(lib.map(p=>p.name).join(', '))}</div>`:''}${ab.length?`<div class="muted small" style="margin-top:6px">Absents : ${esc(ab.map(p=>p.name).join(', '))}</div>`:''}</td>`}).join('')}</tr></tbody></table></div>
   ${legendHTML()}<p class="small muted">Une ligne par équipe : deux hommes sur le même chantier n’apparaissent qu’une fois. ★ = chantier ponctuel. « Incomplète » = moins de ${C.MIN} h dans la journée.</p>`;
     $$('.crewc').forEach(el=>el.onclick=()=>{S.person=el.dataset.p;S.view='day';setDay(el.dataset.d);renderNow()});
     $$('[name=tby]').forEach(i=>i.onchange=()=>{S.teamBy=i.value;renderNow()});return}
@@ -1224,10 +1242,16 @@ function openRules(){
   const p=PR();
   $('#ovBody').innerHTML=`<div class="bar"><h2 class="grow">Règles de planification</h2><button id="ovX">Fermer</button></div>
   <form class="f" id="rForm">
+  <h3 style="margin:4px 0 0">Réglages essentiels</h3>
   <div class="two"><label>Heures effectives par homme et par jour<input type="number" name="cap" step="0.25" min="4" max="12" value="${esc(p.cap)}"></label>
   <label>Temps réel visé (% des heures du contrat)<input type="number" name="pct" min="10" max="150" value="${esc(p.pct)}"><span class="small muted" style="font-weight:400">100 % : les heures du classeur sont déjà celles à prévoir (marge de 50 % comprise)</span></label></div>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="inclTrav" ${p.inclTrav?'checked':''} style="width:20px;min-height:20px"> Les trajets entre chantiers sont comptés dans ces heures</label>
   <div class="two"><label>Départ du dépôt (Grâce-Hollogne) ou de chez eux<input type="time" name="depart" value="${esc(p.depart||'06:00')}"></label><label>Début habituel du chantier (arrivée sur le premier chantier)<input type="time" name="start" value="${esc(p.start)}"></label></div>
+  <label>Journée considérée complète à partir de (heures)<input type="number" name="minDay" step="0.25" min="1" max="12" value="${esc(p.minDay)}"></label>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="friOn" ${p.friOn!==false?'checked':''} style="width:20px;min-height:20px"> Le vendredi, on ne travaille que le matin</label>
+  <label>Heures de travail le vendredi (matin seulement)<input type="number" name="friH" step="0.25" min="1" max="8" value="${esc(p.friH??4)}"></label>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="pairs" ${p.pairs!==false?'checked':''} style="width:20px;min-height:20px"> Privilégier les équipes de 2 (binôme dès que le passage le permet)</label>
+  <details class="adv"><summary>Réglages avancés (trajets, saisons, équipes, météo, adresses)</summary>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="inclTrav" ${p.inclTrav?'checked':''} style="width:20px;min-height:20px"> Les trajets entre chantiers sont comptés dans ces heures</label>
   <label>Pause de midi (min)<input type="number" name="pause" min="0" max="90" value="${esc(p.pause)}"></label>
   <div class="two"><label>Vitesse en Région bruxelloise (km/h)<input type="number" name="vBxl" min="10" max="60" value="${esc(p.vBxl)}"></label><label>Vitesse hors Bruxelles (km/h)<input type="number" name="vRoute" min="20" max="100" value="${esc(p.vRoute)}"></label></div>
   <div class="two"><label>Détour route / vol d’oiseau<input type="number" name="detour" step="0.05" min="1" max="2" value="${esc(p.detour)}"></label><label>Chargement / stationnement par trajet (min)<input type="number" name="hop" min="0" max="30" value="${esc(p.hop)}"></label></div>
@@ -1235,14 +1259,10 @@ function openRules(){
   <label>Saisonniers à recruter au maximum par zone<input type="number" name="maxS" min="0" max="40" value="${esc(p.maxS)}"></label>
   <label>Trajet entre deux sites du même code postal (min)<input type="number" name="same" min="0" max="40" value="${esc(p.same)}"></label>
   <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="fill" ${p.fill!==false?'checked':''} style="width:20px;min-height:20px"> Regrouper les passages pour que chaque homme qui travaille ait une journée complète</label>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="pairs" ${p.pairs!==false?'checked':''} style="width:20px;min-height:20px"> Privilégier les équipes de 2 (binôme dès que le passage le permet)</label>
   <label>Heures minimum par homme pour former un binôme<input type="number" name="pairMin" step="0.25" min="1" max="8" value="${esc(p.pairMin)}"></label>
   <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="soloKeep" ${p.soloKeep!==false?'checked':''} style="width:20px;min-height:20px"> Garder à 1 personne les chantiers déjà réalisés par un seul homme (vidéos de secteur)</label>
   <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="peerAll" ${p.peerAll!==false?'checked':''} style="width:20px;min-height:20px"> Peer : mettre tous les ouvriers de Peer sur les chantiers de Peer</label>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="friOn" ${p.friOn!==false?'checked':''} style="width:20px;min-height:20px"> Le vendredi, on ne travaille que le matin</label>
-  <label>Heures de travail le vendredi (matin seulement)<input type="number" name="friH" step="0.25" min="1" max="8" value="${esc(p.friH??4)}"></label>
   <label>Écart minimum entre deux ramassages de feuilles, clients au forfait (jours)<input type="number" name="leafGap" min="0" max="90" value="${esc(p.leafGap)}"></label>
-  <label>Journée considérée complète à partir de (heures)<input type="number" name="minDay" step="0.25" min="1" max="12" value="${esc(p.minDay)}"></label>
   <label>Calage sur l’an dernier : tolérance autour de la date de la prestation (jours)<input type="number" name="calTol" min="0" max="60" value="${esc(p.calTol)}"></label>
   <h3 style="margin-top:6px">Seuils d’alerte intempéries (heures de travail)</h3>
   <div class="two"><label>Alerte : pluie ≥ (mm)<input type="number" name="rainMm" step="0.5" value="${esc(p.rainMm)}"></label><label>Alerte : heures de pluie ≥<input type="number" name="rainH" value="${esc(p.rainH)}"></label></div>
@@ -1254,6 +1274,7 @@ function openRules(){
   <p class="small muted" style="margin:0">${Object.values(ST.besoins).filter(b=>b.geo).length} sites localisés à l’adresse, les autres au centre de leur commune. La localisation automatique fonctionne dans le site autonome ; la version en ligne peut importer le fichier de coordonnées qu’il exporte.</p>
   <div class="bar" style="margin:0"><button type="button" id="geoAll">Localiser les adresses</button><button type="button" class="ghost" id="geoExp">Exporter les coordonnées</button><label class="btnlink" style="cursor:pointer">Importer des coordonnées<input type="file" id="geoImp" accept=".json,application/json" hidden></label></div>
   <div class="card small" style="background:var(--bg)"><b>Composition des équipes :</b> avec « Privilégier les équipes de 2 » (réglage par défaut), un passage est confié à un binôme dès que chaque homme a au moins le nombre d’heures minimum choisi (3 h par défaut), sinon à 1 homme ; sans cette option : 1 homme si le passage tient dans la journée, binôme seulement si chaque homme a une journée complète ; équipe de 3 dès qu’une nacelle est nécessaire. Un binôme associe de préférence un homme fixe et un saisonnier ; deux fixes seulement s’il n’y a pas de saisonnier disponible, jamais deux saisonniers si un fixe peut venir. Quand les fixes ne suffisent pas, un saisonnier à recruter est ajouté (pendant la saison). La taille peut être imposée site par site (Interroger › Vue sites).<br><b>Ordre de priorité :</b> chaque équipe comprend au moins un ouvrier qui connaît le chantier (sinon le passage est décalé, et signalé en dernier recours) ; ensuite jardiniers attitrés au site, puis même zone, puis autre zone, puis renforts à engager. Les chantiers proches sont regroupés sur la même journée.<br><b>Localisation :</b> chaque site est placé au centre de sa commune (code postal) ; corrigez le code postal d’un site dans sa fiche si l’adresse du classeur est celle du siège. Un chantier dont tous les passages réalisés (vidéos de secteur) l’ont été par 1 seul homme reste à 1 personne. Chantiers de Peer : tous les ouvriers de Peer disponibles y sont affectés ensemble (au moins le nombre d’heures minimum par homme).</div>
+  </details>
   <div class="bar" style="margin:0"><button class="pri" type="submit">Enregistrer et recalculer</button><button type="button" class="ghost" id="rReset">Valeurs par défaut</button></div></form>`;
   $('#ov').classList.add('on');$('#ovX').onclick=closeOv;
   $('#rForm').onsubmit=e=>{e.preventDefault();const f=e.target;const o={};['leafGap','pairMin','friH','minDay','calTol','cap','pct','pause','vBxl','vRoute','detour','hop','same','s1','s2','maxS','rainMm','rainH','vigMm','vigH','frostMax','frostMin','gust','gustVig','snowCm','heat'].forEach(k=>o[k]=+f[k].value);o.pctOk=1;o.start=f.start.value||'07:30';o.depart=f.depart.value||'06:00';o.inclTrav=f.inclTrav.checked;o.fill=f.fill.checked;o.pairs=f.pairs.checked;o.soloKeep=f.soloKeep.checked;o.peerAll=f.peerAll.checked;o.friOn=f.friOn.checked;put('params','general',o);closeOv();toast('Règles enregistrées, planning recalculé')};
@@ -2137,10 +2158,12 @@ function showErr(e){let b=$('#errBanner');if(!b){b=document.createElement('div')
 window.addEventListener('error',e=>showErr(e.error||e.message));window.addEventListener('unhandledrejection',e=>showErr(e.reason));
 function renderNow2(){
   if(!D)return;syncSites();ensureCalc();fillPeople();
-  const GRP=['synthese','planning','meteo','interroger','compare','restant','carte'].includes(S.tab)?'aff':'sai';
+  const GRP=TABGRP[S.tab]||'today';(S.lastTab=S.lastTab||{})[GRP]=S.tab;document.body.classList.toggle('simple',UI.m==='simple');
   $$('#grp button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.g===GRP));
-  $$('nav a').forEach(a=>{a.hidden=a.dataset.g!==GRP;a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+S.tab)});
-  if(S.tab==='synthese')renderSynthese();
+  let nv=0;$$('nav a').forEach(a=>{a.hidden=a.dataset.g!==GRP;if(!a.hidden)nv++;a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+S.tab)});$('#nav').hidden=!nv;document.querySelector('.top').classList.toggle('nonav',!nv);
+  if(S.tab==='today')renderToday();
+  if(S.tab==='equipej'){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,select')&&a.closest('#v-equipej')))renderEquipeJ()}
+  if(S.tab==='reglages')renderReglages();
   $$('main>section').forEach(s=>s.hidden=s.id!=='v-'+S.tab);
   if(S.tab==='planning')renderPlanning();
   if(S.tab==='conges')renderConges();
@@ -2162,7 +2185,7 @@ function renderNow2(){
   if(S.tab==='clients'){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,select,textarea')&&a.closest('#cliBody')))renderClients()}
 }
 $('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;undoUI();
-$$('#grp button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.g==='aff'?'planning':'marche'});
+$$('#grp button').forEach(b=>b.onclick=()=>{const g=b.dataset.g;location.hash=(S.lastTab&&S.lastTab[g])||FIRSTTAB[g]});
 const daysBox=(name,sel)=>`<div class="chips">${JL.map((l,i)=>`<label><input type="checkbox" name="${name}" value="${i}" ${(sel||[]).includes(i)?'checked':''}>${l}</label>`).join('')}</div>`;
 const contactsBox=(scope,list)=>`<div class="ctBox" data-scope="${esc(scope)}"><div class="small" style="font-weight:600;margin:4px 0">Responsables et contacts</div>${list.map((c,i)=>`<div class="ctRow"><input data-f="name" value="${esc(c.name||'')}" placeholder="Nom" aria-label="Nom"><input data-f="role" value="${esc(c.role||'')}" placeholder="Fonction (responsable…)" aria-label="Fonction"><input data-f="email" type="email" value="${esc(c.email||'')}" placeholder="E-mail" aria-label="E-mail"><input data-f="tel" inputmode="tel" value="${esc(c.tel||'')}" placeholder="Téléphone" aria-label="Téléphone"><button type="button" class="sm ghost" data-ctdel="${i}" aria-label="Retirer">✕</button></div>`).join('')}<button type="button" class="sm ghost" data-ctadd="1">+ Ajouter un responsable</button></div>`;
 function bindContacts(root){root.querySelectorAll('.ctBox').forEach(box=>{
@@ -2925,6 +2948,8 @@ function renderCarte(){
   }
   mapShow();
   mapRefresh(!f.view);
+  if(!MP.autoGeo){MP.autoGeo=true;const todo=D.sites.filter(x=>x.adr&&!(ST.besoins['pt-'+x.pt]||{}).geo);
+    if(todo.length&&navigator.onLine!==false)setTimeout(()=>{toast('Localisation des '+todo.length+' adresses en cours (environ '+Math.ceil(todo.length*1.1/60)+' min) : les repères deviennent exacts au fur et à mesure');geocodeAll($('#mpGeo')).then(()=>{if(S.tab==='carte')mapRefresh(false)}).catch(()=>{})},1200)}
 }
 function mapShow(){const m=S.map.mode;$('#mpDayL').hidden=m==='tous';$('#mpWhoL').hidden=m!=='tournee';$$('.mpf').forEach(l=>l.hidden=m==='tournee')}
 
@@ -3091,7 +3116,116 @@ function renderSynthese(){
   bindNotice($('#synBody'));
   $$('#synBody [data-goday]').forEach(el=>el.onclick=()=>{S.person=el.dataset.p;S.view='day';setDay(el.dataset.goday);location.hash='planning';renderNow()});
 }
-function route(){const h=location.hash.slice(1);S.tab=['synthese','planning','manuel','cdc','chomeco','skills','supp','clients','equipe','conges','meteo','marche','interroger','chantiers','machines','compare','restant','carte'].includes(h)?h:'planning';renderNow()}
+/* ===== Navigation par groupes, écran « Aujourd’hui », « Mon équipe », réglages ===== */
+const TABGRP={today:'today',planning:'plan',equipej:'plan',meteo:'plan',manuel:'plan',carte:'carte',marche:'chant',clients:'chant',cdc:'chant',chantiers:'chant',supp:'chant',restant:'chant',compare:'chant',equipe:'equipe',conges:'equipe',skills:'equipe',chomeco:'equipe',reglages:'regl',machines:'regl',interroger:'regl'};
+const FIRSTTAB={today:'today',plan:'planning',carte:'carte',chant:'marche',equipe:'equipe',regl:'reglages'};
+const UI={m:(()=>{try{return localStorage.getItem('laurenty-ui')||'simple'}catch(e){return'simple'}})()};
+const nextWork=d=>{while(!isWorkDay(d))d=add(d,1);return d};
+const prevWork=d=>{do{d=add(d,-1)}while(!isWorkDay(d));return d};
+const dshort=d=>JOURS[dow(d)].slice(0,3)+'. '+dlab(d);
+function clientColor(c){if(!MCOL||MCOL._n!==SITES.size){mapColors();MCOL._n=SITES.size}const m=MCOL.get(c);return m?`hsl(${m.h} ${m.sat}% 48%)`:'#9ca3af'}
+function nextBusyDay(d){for(let i=0;i<40;i++){d=nextWork(add(d,1));if(ALLP().some(p=>tour(p.name,d)))return d}return null}
+function todoList(d0){
+  const C=ensureCalc(),L=[],lim3=add(d0,3),lim14=add(d0,14);
+  if(WX.status==='ok'){let d=d0,k=0;for(let i=0;i<10&&k<5;i++,d=add(d,1)){if(!isWorkDay(d))continue;k++;
+    const hit=WXZ().map(z=>({z,w:wxEval(z,d)})).filter(x=>x.w&&x.w.lvl>0&&!isIntem(x.z,d));if(!hit.length)continue;
+    const lv=Math.max(...hit.map(x=>x.w.lvl));
+    L.push({lvl:lv===2&&d<=lim3?2:1,d,t:`${lv===2?'Alerte':'Vigilance'} météo · ${dshort(d)}`,s:hit.map(x=>x.z+' : '+(x.w.reasons[0]||'')).join(' · '),btn:'Voir la météo',go:{hash:'meteo'}})}}
+  noticeList(today,add(today,60)).filter(g=>!g.done&&g.warnBy<=lim14).forEach(g=>L.push({lvl:g.warnBy<=add(d0,1)?2:1,d:g.warnBy,t:`Prévenir ${g.client}`,s:`${[...g.acts].join(', ')} · passage ${dshort(g.d)}${g.warnBy<=today?' · à faire maintenant':' · avant le '+dlab(g.warnBy)}${g.info.noticeWho?' · '+g.info.noticeWho:''}`,btn:'C’est fait',prev:g.key}));
+  const un=[...C.res.entries()].filter(([n,r])=>r.status==='Non planifié'||r.status==='Partiel').map(([n,r])=>({p:P.get(n),r})).filter(x=>x.p);
+  if(un.length){un.sort((a,b)=>String(a.p.f2).localeCompare(String(b.p.f2)));const e=un[0].p.f2;
+    L.push({lvl:e<=lim14?2:1,d:e,t:`${un.length} passage${un.length>1?'s':''} non ou partiellement planifié${un.length>1?'s':''}`,s:'Les plus urgents : '+un.slice(0,3).map(x=>x.p.client+' ('+x.p.act+')').join(' · '),btn:'Voir la liste',more:1})}
+  const byD=new Map();C.cal.forEach((m,n)=>m.forEach((c,d)=>{if(d>=d0&&d<=lim14&&c.items.length){const l=c.work+(C.pr.inclTrav?c.trav:0);if(l<C.minD(d)-0.01){const e=byD.get(d)||byD.set(d,{n:0,miss:0}).get(d);e.n++;e.miss+=C.capD(d)-l}}}));
+  {const ds=[...byD.keys()].sort(),urg=ds.filter(d=>d<=lim3),lat=ds.filter(d=>d>lim3);
+   const mk=(arr,lvl)=>{if(!arr.length)return;const n=arr.reduce((a,d)=>a+byD.get(d).n,0),miss=arr.reduce((a,d)=>a+byD.get(d).miss,0);
+     L.push({lvl,d:arr[0],t:`${n} journée${n>1?'s':''} incomplète${n>1?'s':''} ${lvl===2?'dans les 3 prochains jours':'dans les 2 semaines'}`,s:`${arr.map(dshort).join(' · ')} · il manque ${fh(miss)} au total`,btn:'Ouvrir le '+dshort(arr[0]),go:{hash:'planning',day:arr[0],view:'day',person:'__team'}})};
+   mk(urg,2);mk(lat,1)}
+  Object.values(ST.competences).filter(c=>c&&c.expiry&&PEOPLE.some(p=>p.name===c.person)&&expState(c)).forEach(c=>{const ex=expState(c)==='exp';L.push({lvl:ex?2:1,d:c.expiry,t:`${typeLabel(c.type)} · ${c.person}`,s:ex?'Expiré le '+dlab(c.expiry):'À renouveler avant le '+dlab(c.expiry),btn:'Voir',go:{hash:'skills'}})});
+  const nc=[...C.res.values()].filter(r=>String(r.status).startsWith('À chiffrer')).length;
+  if(nc)L.push({lvl:0,t:`${nc} passages à chiffrer`,s:'Heures non saisies pour ces postes : ils restent sans durée dans le planning',btn:'Chiffrer',go:{hash:'marche'}});
+  if(C.virt.length)L.push({lvl:0,t:`${C.virt.length} saisonniers à recruter`,s:'Besoin calculé par le planning (avril → octobre)',btn:'Équipe',go:{hash:'equipe'}});
+  L.sort((a,b)=>b.lvl-a.lvl||String(a.d||'9').localeCompare(String(b.d||'9')));return L}
+function goTo(g){if(g.person)S.person=g.person;if(g.view)S.view=g.view;if(g.day)setDay(g.day);location.hash=g.hash;renderNow()}
+function renderToday(){
+  const el=$('#todayBody');if(!el)return;const C=ensureCalc(),dF=nextWork(today);
+  if(!S.todayD||!isWorkDay(S.todayD))S.todayD=dF;const d=S.todayD;
+  const L=todoList(dF),n2=L.filter(x=>x.lvl===2).length,n1=L.filter(x=>x.lvl===1).length,n0=L.filter(x=>x.lvl===0).length,lim=S.todoAll?99:6,shown=L.slice(0,lim);
+  const ppl=ALLP().filter(p=>visibleIn(p,[d])),work=ppl.filter(p=>tour(p.name,d));
+  const gs=crewsOf(work,d).sort((a,b)=>String(a.names[0].zone||'').localeCompare(String(b.names[0].zone||''))||crewName(a).localeCompare(crewName(b)));
+  const fxs=ppl.filter(p=>!tour(p.name,d)&&fixRow(p.name,d)),abs=ppl.filter(p=>!p.virtual&&C.cg.get(p.name)?.has(d)),ci=ppl.some(p=>!p.virtual&&isIntem(p.zone,d)&&inContract(p,d));
+  const crew=g=>{const t=g.t,nm=g.names[0].name;const sts=t.stops.map(s=>{const f=itemInfo(s.items[0],nm),acts=[...new Set(s.items.map(i=>itemInfo(i,nm).act))].join(', ');
+      return`<div class="tstop"><span class="hr">${clock(s.arr)}</span><i class="cdot" style="background:${clientColor(f.client)}"></i><b>${esc(f.client||'')}</b>${f.site&&f.site!==f.client?' · '+esc(f.site):''}<div class="small muted" style="margin-left:56px">${esc(acts)} · ${fh(s.work)}</div></div>`}).join('');
+    const inc=t.work+(C.pr.inclTrav?t.travel:0)<C.minD(d)-0.01;
+    return`<div class="tcard" data-p="${esc(nm)}" style="border-left-color:${clientColor(itemInfo(t.stops[0].items[0],nm).client)}"><div class="bar" style="margin:0 0 4px;gap:6px"><b class="grow">${esc(crewName(g))}</b><span class="pill">${g.names.length} homme${g.names.length>1?'s':''}</span>${inc?'<span class="pill w">incomplète</span>':''}</div>${sts}<div class="small muted">${esc(g.names[0].zone||'')} · ${fh(t.work)} de travail</div></div>`};
+  el.innerHTML=`<div class="bar" style="margin-bottom:4px"><h2 class="grow" style="margin:0">${d===today?'Aujourd’hui':'Jour affiché'} · ${esc(dayTitle(d))}</h2><button id="tdPrev" aria-label="Jour précédent">←</button><button id="tdNext" aria-label="Jour suivant">→</button>${d!==dF?'<button class="ghost" id="tdNow">Revenir à '+(dF===today?'aujourd’hui':dshort(dF))+'</button>':''}</div>
+  ${dF!==today&&d===dF?`<div class="small muted">Pas de travail aujourd’hui : prochain jour travaillé.</div>`:''}
+  <h3 style="margin:14px 0 4px">À traiter</h3>
+  <div class="tsum">${n2?`<span class="r">${n2} à faire maintenant</span>`:''}${n1?`<span class="o">${n1} à surveiller</span>`:''}${!n2&&!n1?'<span class="g">Rien d’urgent</span>':''}${n0?`<span class="n">${n0} info${n0>1?'s':''}</span>`:''}</div>
+  ${shown.map((x,i)=>`<div class="todo l${x.lvl}"><div class="grow"><b>${esc(x.t)}</b><div class="small muted">${esc(x.s||'')}</div></div><button class="${x.lvl===2?'pri':'ghost'}" data-todo="${i}">${esc(x.btn||'Voir')}</button></div>`).join('')}
+  ${L.length>6?`<button class="ghost" id="tdAll">${S.todoAll?'Réduire':'Voir les '+(L.length-6)+' autres'}</button>`:''}
+  <h3 style="margin:20px 0 6px">Équipes du jour</h3>
+  ${D.feries[d]?`<div class="warnbox" style="margin-bottom:10px">Jour férié · ${esc(D.feries[d])}</div>`:''}
+  ${ci?`<div class="warnbox" style="margin-bottom:10px"><b>Chômage intempéries déclaré ce jour</b></div>`:''}
+  <div class="small" style="margin-bottom:8px"><span class="wxh">${WXZ().map(z=>isIntem(z,d)||((wxEval(z,d)||{}).lvl>0)?wxChip(z,d):'').join('')}</span> ${abs.length?`<span class="muted">· ${abs.length} absent${abs.length>1?'s':''} : ${esc(abs.map(p=>p.name).join(', '))}</span>`:''}</div>
+  <div class="tgrid">${gs.map(crew).join('')}${fxs.length?fxHTML(d,fxs):''}</div>
+  ${!gs.length&&!fxs.length?(()=>{const nb=nextBusyDay(d);return`<div class="card muted">Aucun chantier planifié ce jour.${nb?` <button class="ghost" id="tdBusy">Aller au ${esc(dshort(nb))}</button>`:''}</div>`})():''}
+  <p class="small muted" style="margin-top:10px">Cliquez sur une équipe pour ouvrir sa journée. Page « Mon équipe » (menu Planning) : version à imprimer ou envoyer aux contremaîtres.</p>`;
+  $('#tdPrev').onclick=()=>{S.todayD=prevWork(d);renderToday()};$('#tdNext').onclick=()=>{S.todayD=nextWork(add(d,1));renderToday()};
+  const tb=$('#tdBusy');if(tb)tb.onclick=()=>{S.todayD=nextBusyDay(d);renderToday()};
+  const nw=$('#tdNow');if(nw)nw.onclick=()=>{S.todayD=dF;renderToday()};const ta=$('#tdAll');if(ta)ta.onclick=()=>{S.todoAll=!S.todoAll;renderToday()};
+  $$('#todayBody [data-todo]').forEach(b=>b.onclick=()=>{const x=shown[+b.dataset.todo];
+    if(x.prev){put('prevenus',x.prev,{key:x.prev,at:new Date().toISOString()});toast('Noté : client prévenu')}
+    else if(x.more){$('#synDet').open=true;$('#synDet').scrollIntoView({behavior:'smooth'})}
+    else if(x.go)goTo(x.go)});
+  $$('#todayBody .tcard[data-p]').forEach(c=>c.onclick=()=>{S.person=c.dataset.p;S.view='day';setDay(d);location.hash='planning';renderNow()});
+  renderSynthese();
+}
+function consHTML(inf){if(!inf||!inf.has)return'';const cons=[...inf.contacts.map(c=>'Contact : '+[esc(c.name||''),c.role?'('+esc(c.role)+')':'',c.tel?`<a href="tel:${esc(String(c.tel).replace(/[^+\d]/g,''))}">${esc(c.tel)}</a>`:''].filter(Boolean).join(' ')),inf.acces?esc(inf.acces):'',inf.consignes?esc(inf.consignes):'',inf.siteNotes?esc(inf.siteNotes):''].filter(Boolean);
+  return`<div>${inf.arr?`<span class="tag w">Arrivée à ${esc(inf.arr)}</span>`:''}${inf.badge==='oui'?`<span class="tag w">Badge requis${inf.badgeNote?' : '+esc(inf.badgeNote):''}</span>`:''}${inf.permis==='oui'?`<span class="tag w">Permis de travail requis${inf.permisNote?' : '+esc(inf.permisNote):''}</span>`:''}</div>${cons.length?`<div class="cons">${cons.join('<br>')}</div>`:''}`}
+function ejText(g,d){const nm=g.names[0].name,t=g.t;const lines=[`${crewName(g)} · ${dayTitle(d)}`];
+  t.stops.forEach(s=>{const f=itemInfo(s.items[0],nm),inf=f.pt!=null?infoOf(f.pt):null;
+    lines.push('',`${clock(s.arr)} ${f.client||''}${f.site&&f.site!==f.client?' · '+f.site:''}`,f.adr||'',[...new Set(s.items.map(i=>itemInfo(i,nm).act))].join(', ')+' · '+fh(s.work));
+    if(inf&&inf.has){if(inf.arr)lines.push('Arrivée à '+inf.arr);if(inf.badge==='oui')lines.push('Badge requis');if(inf.consignes)lines.push(inf.consignes);if(inf.acces)lines.push(inf.acces);(inf.contacts||[]).forEach(c=>lines.push('Contact : '+[c.name,c.tel].filter(Boolean).join(' ')))}});
+  lines.push('',routeUrl(t,nm));return lines.filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
+function renderEquipeJ(){
+  const el=$('#ejBody');if(!el)return;const C=ensureCalc(),d0=nextWork(today);if(!S.ejD||!isWorkDay(S.ejD))S.ejD=d0;const d=S.ejD;
+  const ppl=ALLP().filter(p=>visibleIn(p,[d])),work=ppl.filter(p=>tour(p.name,d));
+  const gs=crewsOf(work,d).sort((a,b)=>String(a.names[0].zone||'').localeCompare(String(b.names[0].zone||''))||crewName(a).localeCompare(crewName(b)));
+  const sel=S.ejWho&&gs.some(g=>g.names.some(p=>p.name===S.ejWho))?S.ejWho:'';const shown=sel?gs.filter(g=>g.names.some(p=>p.name===sel)):gs;
+  const d1=nextWork(add(d0,1));
+  const card=g=>{const t=g.t,nm=g.names[0].name;
+    return`<div class="tcard" style="border-left-color:${clientColor(itemInfo(t.stops[0].items[0],nm).client)}"><div class="mnames">${esc(crewName(g))}</div><div class="muted small">${esc(g.names[0].zone||'')} · ${fh(t.work)} de travail · départ ${esc(C.pr.depart||'06:00')}</div>
+    ${t.stops.map(s=>{const f=itemInfo(s.items[0],nm),inf=f.pt!=null?infoOf(f.pt):null,infos=s.items.map(i=>({...itemInfo(i,nm),h:i.h})),mach=[...new Set(infos.flatMap(x=>x.mach))];
+      return`<div class="mstop"><div class="mcl"><span class="hr">${clock(s.arr)}</span> <i class="cdot" style="background:${clientColor(f.client)}"></i>${esc(f.client||'')}</div>${f.site&&f.site!==f.client?`<div>${esc(f.site)}</div>`:''}${f.adr?`<div class="muted">${esc(f.adr)}</div>`:''}
+       <div style="margin:4px 0">${infos.map(x=>`<div>${esc(x.act)}${x.passage?' · '+esc(x.passage):''} · <b>${fh(x.h)}</b></div>`).join('')}${mach.length?`<div>${mach.map(m=>`<span class="tag m">${esc(mName(m))}</span>`).join('')}</div>`:''}</div>${consHTML(inf)}
+       <div class="acts2" style="margin-top:6px"><a class="btnlink" href="${esc('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(stopAddr(s,nm)))}" target="_blank" rel="noopener">Adresse</a>${f.pt!=null&&plansFor(f.pt).length?`<button class="ghost" data-plan="${f.pt}">Plan</button>`:''}</div></div>`}).join('')}
+    <div class="acts2 noprint" style="margin-top:8px"><a class="btnlink" href="${esc(routeUrl(t,nm))}" target="_blank" rel="noopener">Itinéraire de la journée</a><button class="ghost" data-ejcopy="${esc(nm)}">Copier le texte</button><a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(ejText(g,d))}">WhatsApp</a></div></div>`};
+  el.innerHTML=`<div class="bar noprint"><h2 class="grow" style="margin:0">Mon équipe · ${esc(dayTitle(d))}</h2></div>
+  <div class="bar noprint"><button data-ejd="${d0}" ${d===d0?'class="pri"':''}>${d0===today?'Aujourd’hui':dshort(d0)}</button><button data-ejd="${d1}" ${d===d1?'class="pri"':''}>${d1===add(today,1)?'Demain':dshort(d1)}</button><input type="date" id="ejDate" value="${d}" style="width:170px" aria-label="Autre date"><select id="ejWho" aria-label="Équipe"><option value="">Toutes les équipes (${gs.length})</option>${gs.map(g=>`<option value="${esc(g.names[0].name)}" ${sel===g.names[0].name?'selected':''}>${esc(crewName(g))}</option>`).join('')}</select><span class="grow"></span><button class="pri" id="ejPrint">Imprimer</button></div>
+  ${D.feries[d]?`<div class="warnbox" style="margin-bottom:10px">Jour férié · ${esc(D.feries[d])}</div>`:''}${ppl.some(p=>!p.virtual&&isIntem(p.zone,d)&&inContract(p,d))?'<div class="warnbox" style="margin-bottom:10px"><b>Chômage intempéries déclaré ce jour</b></div>':''}
+  <div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${shown.map(card).join('')}</div>${!shown.length?(()=>{const nb=nextBusyDay(d);return`<div class="card muted">Aucun chantier planifié ce jour.${nb?` <button class="ghost" data-ejd="${nb}">Aller au ${esc(dshort(nb))}</button>`:''}</div>`})():''}`;
+  $$('#ejBody [data-ejd]').forEach(b=>b.onclick=()=>{S.ejD=b.dataset.ejd;renderEquipeJ()});
+  $('#ejDate').onchange=e=>{let v=e.target.value;if(v){S.ejD=nextWork(v);renderEquipeJ()}};
+  $('#ejWho').onchange=e=>{S.ejWho=e.target.value;renderEquipeJ()};
+  $('#ejPrint').onclick=()=>{document.body.classList.add('pmy');window.onafterprint=()=>document.body.classList.remove('pmy');window.print();setTimeout(()=>document.body.classList.remove('pmy'),1500)};
+  $$('#ejBody [data-ejcopy]').forEach(b=>b.onclick=async()=>{const g=gs.find(x=>x.names[0].name===b.dataset.ejcopy);try{await navigator.clipboard.writeText(ejText(g,d));toast('Texte copié : collez-le dans WhatsApp ou un SMS')}catch(e){toast('Copie refusée par le navigateur')}});
+  bindCards(el);
+}
+function renderReglages(){
+  const el=$('#rgBody');if(!el)return;const p=PR();
+  el.innerHTML=`<h2 style="margin:0 0 10px">Réglages</h2><div class="syn">
+  <div class="card"><h3 style="margin-top:0">Règles de planification : l’essentiel</h3>
+   <div>Temps réel visé : <b>${esc(p.pct)} %</b> des heures du contrat</div><div>Heures effectives par homme et par jour : <b>${esc(p.cap)} h</b></div><div>Journée complète à partir de : <b>${esc(p.minDay)} h</b></div>
+   <div>Départ : <b>${esc(p.depart||'06:00')}</b> · début de chantier : <b>${esc(p.start)}</b></div><div>Vendredi : <b>${p.friOn!==false?esc(p.friH??4)+' h le matin seulement':'journée normale'}</b></div><div>Binômes privilégiés : <b>${p.pairs!==false?'oui':'non'}</b></div>
+   <div class="bar" style="margin:12px 0 0"><button class="pri" id="rgRules">Modifier (essentiel + avancé)</button></div></div>
+  <div class="card"><h3 style="margin-top:0">Affichage</h3><div class="chips"><label><input type="radio" name="uim" value="simple" ${UI.m==='simple'?'checked':''}>Simple (textes d’aide masqués)</label><label><input type="radio" name="uim" value="complet" ${UI.m==='complet'?'checked':''}>Complet (tous les textes d’aide)</label></div>
+   <p class="small muted">Ne change aucun calcul : seulement ce qui est affiché dans le planning.</p></div>
+  <div class="card"><h3 style="margin-top:0">Autres outils</h3><div class="bar" style="margin:0"><button class="ghost" data-rgo="machines">Machines</button><button class="ghost" data-rgo="interroger">Interroger le tableau</button></div></div></div>`;
+  $('#rgRules').onclick=openRules;
+  $$('[name=uim]').forEach(i=>i.onchange=()=>{UI.m=i.value;try{localStorage.setItem('laurenty-ui',UI.m)}catch(e){}renderNow()});
+  $$('[data-rgo]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.rgo});
+}
+function route(){const h=location.hash.slice(1);S.tab=h==='synthese'?'today':Object.keys(TABGRP).includes(h)?h:'today';renderNow()}
 window.addEventListener('hashchange',route);
 /* Chômage intempéries du jeudi 10/12/2026 et planning réel du mardi 8/12/2026 (équipe René) : ajoutés une seule fois, retirables ensuite */
 setTimeout(()=>{try{let sd={...(ST.params.seeds||{})};
