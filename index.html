@@ -617,7 +617,7 @@ function congeRecord(name){const r=ST.conges[slug(name)];if(r&&r.periods)return 
 
 // ---------- moteur de planification ----------
 let CALC=null,CALCKEY='';
-function calcKey(){return JSON.stringify([ST.params.mode||{},ST.cecolors,ST.cesem,ST.chomeco,ST.params.ce||{},ST.competences,ST.skilltypes,ST.supp,Object.values(ST.clients).map(c=>JSON.stringify([c.info&&c.info.days,c.info&&c.info.suppDays,c.mode])),Object.values(ST.besoins).map(b=>JSON.stringify([b.info&&b.info.days,b.info&&b.info.suppDays])),Object.values(ST.clients).map(c=>(c.info&&c.info.arr)||''),Object.values(ST.besoins).map(b=>(b.info&&b.info.arr)||''),removedClients(),ST.sitesAdd,ST.epingles,Object.values(ST.prestations).map(x=>x.pt+'|'+x.act+'|'+x.date),ST.marche,ST.realisations,ST.intemperies,ST.chantiers,ST.besoins,ST.conges,ST.params.general||{},ST.personnel,Object.values(ST.machines).filter(m=>isNacelle(m)||m.removed).map(m=>m.id)])}
+function calcKey(){return JSON.stringify([ST.params.mode||{},ST.params.jourfix||{},ST.cecolors,ST.cesem,ST.chomeco,ST.params.ce||{},ST.competences,ST.skilltypes,ST.supp,Object.values(ST.clients).map(c=>JSON.stringify([c.info&&c.info.days,c.info&&c.info.suppDays,c.mode])),Object.values(ST.besoins).map(b=>JSON.stringify([b.info&&b.info.days,b.info&&b.info.suppDays])),Object.values(ST.clients).map(c=>(c.info&&c.info.arr)||''),Object.values(ST.besoins).map(b=>(b.info&&b.info.arr)||''),removedClients(),ST.sitesAdd,ST.epingles,Object.values(ST.prestations).map(x=>x.pt+'|'+x.act+'|'+x.date),ST.marche,ST.realisations,ST.intemperies,ST.chantiers,ST.besoins,ST.conges,ST.params.general||{},ST.personnel,Object.values(ST.machines).filter(m=>isNacelle(m)||m.removed).map(m=>m.id)])}
 const BXZ=new Set(['Bruxelles Sud + BW','Bruxelles Nord + Flandre','À définir','',undefined,null]);
 const zoneOk=(a,b)=>a===b||(BXZ.has(a)&&BXZ.has(b));
 // meilleure équipe de k : 1 fixe + saisonnier(s) de préférence, jamais uniquement des saisonniers si possible
@@ -643,7 +643,8 @@ function compute(){
   P=new Map(effPassages().map(p=>[p.n,p]));
   const INT=new Set(Object.values(ST.intemperies).map(x=>x.date+'|'+x.zone));
   const intem=(z,d)=>INT.has(d+'|'+z)||INT.has(d+'|*');
-  const avail=(p,d)=>dow(d)<5&&!D.feries[d]&&inContract(p,d)&&!cg.get(p.name).has(d)&&!intem(p.zone,d);
+  const FXJ=ST.params.jourfix||{},fx=(n,d)=>{const j=FXJ[d];return !!(j&&j.rows&&j.rows.some(r=>r.name===n))};
+  const avail=(p,d)=>dow(d)<5&&!D.feries[d]&&inContract(p,d)&&!cg.get(p.name).has(d)&&!intem(p.zone,d)&&!fx(p.name,d);
   const ins=(c,loc)=>{if(!c.stops.length)return 0;let m=1e9;for(const s of c.stops){const t=trav(s,loc);if(t<m)m=t;if(!m)break}return m};
   const place=(name,d,loc,item)=>{const c=cell(name,d);if(!c.stops.some(s=>s.key===loc.key)){c.trav+=ins(c,loc);c.stops.push(loc)}c.work+=item.h;c.items.push(item)};
   const MACH=machines(),nac=new Set(MACH.filter(isNacelle).map(m=>m.id));
@@ -981,6 +982,7 @@ function dayStatus(p,d){const C=ensureCalc();
   if(C.cg.get(p.name)?.has(d))return{k:'cg',t:absLabel(p.name,d)};
   if(D.feries[d])return{k:'fe',t:'Férié'};
   if(isIntem(p.zone,d))return{k:'in',t:'Intempéries'};
+  if(fixRow(p.name,d)&&!tour(p.name,d))return{k:'fix',t:'Planning saisi'};
   if(!inContract(p,d))return{k:'out',t:'Hors contrat'};
   const t=tour(p.name,d);if(!t)return{k:'free',t:ceProt(p.name,d)?'Libre · semaine obligatoire':'Libre'};
   const l=t.work+(C.pr.inclTrav?t.travel:0);
@@ -1023,12 +1025,13 @@ function dayCard(p,d,withName,crew){
   if(x.conge)return`<div class="day">${head}<div class="items"><div class="it conge">${ceKind(p.name,d)==='ok'?'Chômage économique (validé)':'Absent (congé)'}</div>${t?'<div class="empty" style="color:var(--warn)">Un chantier ponctuel est pourtant prévu ce jour.</div>':''}</div></div>`;
   if(x.ferie)return`<div class="day">${head}<div class="items"><div class="it conge">Férié · ${esc(x.ferie)}</div></div></div>`;
   if(isIntem(p.zone,d)&&!t)return`<div class="day">${head}<div class="items"><div class="it conge">Chômage intempéries</div></div></div>`;
+  {const fr=fixRow(p.name,d);if(fr&&!t){const j=FXD()[d];return`<div class="day">${head}<div class="items"><div class="it"><b>${esc(fr.c)}</b>${fr.t?' · '+esc(fr.t):''}<div class="muted small">${esc(j.titre||'Planning saisi')} · début ${esc(j.debut||'')}${fr.r?' · '+esc(fr.r):''}</div></div></div></div>`}}
   if(!t)return`<div class="day">${head}<div class="items"><div class="empty">${x.out?'Hors contrat (présent du mois '+esc(p.m1)+' au mois '+esc(p.m2)+')':'Disponible · '+fh(C.capD(d))}</div></div></div>`;
   const wpc=Math.min(100,t.work/C.capD(d)*100),tpc=Math.min(100-wpc,t.travel/C.capD(d)*100);
   return`<div class="day">${head}
   <div class="meter" title="Travail ${fh(t.work)}, trajets ${fm(t.travel)}"><i style="width:${wpc}%"></i><i class="t" style="width:${tpc}%"></i></div>
   <div class="sum ${t.over?'over':''}">départ ${esc(C.pr.depart||'06:00')} · chantier dès ${clock(t.start)} · ${fh(t.work)} de travail · ${fm(t.travel)} de trajet · fin ${clock(t.end)}${t.over?' · dépasse '+fh(C.capD(d)):''} ${(()=>{const q=dayStatus(p,d);return q.k==='ok'?'<span class="pill ok">Journée complète</span>':q.k==='inc'?'<span class="pill w">Incomplète · manque '+fh(q.miss)+'</span>':''})()}</div>
-  ${!multi&&(()=>{const q=dayStatus(p,d);return q.k==='inc'&&d>=today?proposalsHTML(p,d,q):''})()}
+  ${(!multi&&(()=>{const q=dayStatus(p,d);return q.k==='inc'&&d>=today?proposalsHTML(p,d,q):''})())||''}
   ${t.stops.length>1?`<select class="first" ${P_} ${CR} data-first="${d}" aria-label="Premier chantier de la journée">${t.stops.map(s=>{const f=itemInfo(s.items[0],p.name);return`<option value="${esc(s.key)}" ${s.key===t.firstKey?'selected':''}>Commencer par : ${esc(f.client)}${f.site&&f.site!==f.client?' · '+esc(f.site).slice(0,24):''}</option>`}).join('')}</select>`:''}
   ${mapSVG(t)}
   <div class="acts2" style="margin:-2px 8px 8px"><a class="btnlink" href="${esc(routeUrl(t,p.name))}" target="_blank" rel="noopener">Itinéraire Google Maps</a><button class="ghost" ${P_} data-cpr="${d}">Copier le lien</button></div>
@@ -1106,11 +1109,13 @@ function renderPersonDay(){
 }
 function renderTeamDay(){
   const C=ensureCalc(),d=S.day,ppl=ALLP().filter(p=>(!S.zone||p.zone===S.zone)&&visibleIn(p,[d]));
-  const work=ppl.filter(p=>tour(p.name,d)),abs=ppl.filter(p=>C.cg.get(p.name)?.has(d)),free=ppl.filter(p=>!tour(p.name,d)&&!C.cg.get(p.name)?.has(d)&&inContract(p,d));
+  const work=ppl.filter(p=>tour(p.name,d)),abs=ppl.filter(p=>C.cg.get(p.name)?.has(d)),ci=ppl.filter(p=>!p.virtual&&!tour(p.name,d)&&!C.cg.get(p.name)?.has(d)&&inContract(p,d)&&!D.feries[d]&&isIntem(p.zone,d)),free=ppl.filter(p=>!tour(p.name,d)&&!C.cg.get(p.name)?.has(d)&&inContract(p,d)&&!isIntem(p.zone,d)&&!fixRow(p.name,d)),fxs=ppl.filter(p=>!tour(p.name,d)&&fixRow(p.name,d));
   const W=work.reduce((a,p)=>a+tour(p.name,d).work,0),T=work.reduce((a,p)=>a+tour(p.name,d).travel,0);
-  $('#pHead').innerHTML=`<div class="kpis"><div class="kpi"><div class="num">${work.length}</div><span>personnes au travail</span></div><div class="kpi"><div class="num">${fh(W)}</div><span>de travail planifié</span></div><div class="kpi"><div class="num">${fh(T)}</div><span>de trajets</span></div><div class="kpi"><div class="num">${abs.length}</div><span>absents</span></div></div>
+  $('#pHead').innerHTML=`<div class="kpis"><div class="kpi"><div class="num">${work.length}</div><span>personnes au travail</span></div><div class="kpi"><div class="num">${fh(W)}</div><span>de travail planifié</span></div><div class="kpi"><div class="num">${fh(T)}</div><span>de trajets</span></div><div class="kpi"><div class="num">${abs.length}</div><span>absents</span></div>${fxs.length?`<div class="kpi"><div class="num">${fxs.length}</div><span>au planning saisi</span></div>`:''}${ci.length?`<div class="kpi"><div class="num">${ci.length}</div><span>en chômage intempéries</span></div>`:''}</div>
+  ${fxs.length?(()=>{const j=FXD()[d],g=new Map();fxs.forEach(p=>{const r=fixRow(p.name,d);(g.get(r.c)||g.set(r.c,[]).get(r.c)).push({p,r})});return`<div class="card" style="margin-bottom:12px"><b>${esc(j.titre||'Planning saisi')} · ${fxs.length} ouvrier${fxs.length>1?'s':''} · début ${esc(j.debut||'')}</b><div class="muted small">Planning réel saisi à la main ; les chantiers précis ne sont pas détaillés.</div><div class="scroll"><table><thead><tr><th>Ouvrier</th><th>Chantier</th><th>Tâche</th><th>Début</th></tr></thead><tbody>${fxs.map(p=>{const r=fixRow(p.name,d);return`<tr><td>${esc(p.name)}</td><td><b>${esc(r.c)}</b></td><td>${esc(r.t||'')}</td><td>${esc(j.debut||'')}</td></tr>`}).join('')}</tbody></table></div><div class="chips" style="margin-top:8px">${[...g.entries()].map(([c,l])=>`<span class="pill">${esc(c)} : ${l.length}</span>`).join('')}</div></div>`})():''}
+  ${ci.length?`<div class="warnbox" style="margin-bottom:12px"><b>Chômage intempéries (CI)</b> · ${ci.length} ouvrier${ci.length>1?'s':''} sans chantier ce jour<div class="chips" style="margin-top:6px">${ci.map(p=>`<span class="pill">${esc(p.name)}</span>`).join('')}</div></div>`:''}
   ${D.feries[d]?`<div class="warnbox" style="margin-bottom:12px">Jour férié · ${esc(D.feries[d])}</div>`:''}`;
-  $('#pBody').innerHTML=`<div class="week" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${crewsOf(work,d).map(g=>dayCard(g.names[0],d,true,g.names)).join('')}</div>${(()=>{const C=ensureCalc(),lib=ppl.filter(p=>!p.virtual&&!tour(p.name,d)&&!C.cg.get(p.name)?.has(d)&&inContract(p,d)&&!isIntem(p.zone,d));return lib.length?`<div class="card" style="margin-top:12px"><b>Sans chantier ce jour (${lib.length})</b><div class="chips" style="margin-top:6px">${lib.map(p=>`<span class="pill">${esc(p.name)}</span>`).join('')}</div></div>`:''})()}
+  $('#pBody').innerHTML=`<div class="week" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${crewsOf(work,d).map(g=>dayCard(g.names[0],d,true,g.names)).join('')}</div>${(()=>{const C=ensureCalc(),lib=ppl.filter(p=>!p.virtual&&!tour(p.name,d)&&!C.cg.get(p.name)?.has(d)&&inContract(p,d)&&!isIntem(p.zone,d)&&!fixRow(p.name,d));return lib.length?`<div class="card" style="margin-top:12px"><b>Sans chantier ce jour (${lib.length})</b><div class="chips" style="margin-top:6px">${lib.map(p=>`<span class="pill">${esc(p.name)}</span>`).join('')}</div></div>`:''})()}
    ${abs.length?`<p><b>Absents :</b> ${abs.map(p=>`<button class="sm ghost" data-goday="${d}" data-p="${esc(p.name)}">${esc(p.name)}</button>`).join(' ')}</p>`:''}
    ${free.length?`<p><b>Sans chantier :</b> ${free.map(p=>`<button class="sm ghost" data-goday="${d}" data-p="${esc(p.name)}">${esc(p.name)}</button>`).join(' ')}</p>`:''}
    ${!work.length?'<div class="card muted">Aucun chantier planifié ce jour.</div>':''}`;
@@ -1168,15 +1173,16 @@ function renderTeam(m){
     const ppl=rows.map(r=>r.p);
     $('#pBody').innerHTML=tg+`<div class="scroll"><table class="team crewt"><thead><tr>${days.map(d=>`<th>${JOURS[dow(d)].slice(0,3)}. ${dlab(d)}<span class="wxh">${S.zone?wxChip(S.zone,d):WXZ().map(z=>isIntem(z,d)||((wxEval(z,d)||{}).lvl===2)?wxChip(z,d):'').join('')}</span></th>`).join('')}</tr></thead><tbody><tr>${days.map(d=>{
       if(D.feries[d])return`<td class="cell cg">Férié · ${esc(D.feries[d])}</td>`;
-      const gs=crewsOf(ppl,d),ab=ppl.filter(p=>C.cg.get(p.name)?.has(d)),lib=ppl.filter(p=>!p.virtual&&!tour(p.name,d)&&!C.cg.get(p.name)?.has(d)&&inContract(p,d)&&!isIntem(p.zone,d));
+      const gs=crewsOf(ppl,d),ab=ppl.filter(p=>C.cg.get(p.name)?.has(d)),lib=ppl.filter(p=>!p.virtual&&!tour(p.name,d)&&!C.cg.get(p.name)?.has(d)&&inContract(p,d)&&!isIntem(p.zone,d)&&!fixRow(p.name,d)),fxs=ppl.filter(p=>fixRow(p.name,d)&&!tour(p.name,d));
       return`<td class="cell" style="vertical-align:top">${gs.map(g=>{const t=g.t,h=t.work+(C.pr.inclTrav?t.travel:0),inc=h<C.minD(d)-0.01;const lab=[...new Set(t.stops.map(s=>{const f=itemInfo(s.items[0],g.names[0].name);return(s.items.some(i=>i.k==='ponct')?'★ ':'')+(f.client||'').slice(0,22)}))];
-        return`<div class="crewc ${inc?'inc':''}" data-p="${esc(g.names[0].name)}" data-d="${d}"><b>${esc(crewName(g))}</b><div class="h">${fh(t.work)}${t.travel?` <span class="muted">+ ${fm(t.travel)} trajet</span>`:''}${inc?' <span class="pill w">incomplète</span>':''}</div>${lab.slice(0,3).map(x=>`<div>${esc(x)}</div>`).join('')}${lab.length>3?`<div class="muted">+${lab.length-3}</div>`:''}</div>`}).join('')||'<span class="muted">Aucun chantier</span>'}${lib.length?`<div class="small" style="margin-top:6px"><b>Sans chantier (${lib.length})</b> : ${esc(lib.map(p=>p.name).join(', '))}</div>`:''}${ab.length?`<div class="muted small" style="margin-top:6px">Absents : ${esc(ab.map(p=>p.name).join(', '))}</div>`:''}</td>`}).join('')}</tr></tbody></table></div>
+        return`<div class="crewc ${inc?'inc':''}" data-p="${esc(g.names[0].name)}" data-d="${d}"><b>${esc(crewName(g))}</b><div class="h">${fh(t.work)}${t.travel?` <span class="muted">+ ${fm(t.travel)} trajet</span>`:''}${inc?' <span class="pill w">incomplète</span>':''}</div>${lab.slice(0,3).map(x=>`<div>${esc(x)}</div>`).join('')}${lab.length>3?`<div class="muted">+${lab.length-3}</div>`:''}</div>`}).join('')||(fxs.length?'':'<span class="muted">Aucun chantier</span>')}${fxs.length?fxHTML(d,fxs):''}${lib.length?`<div class="small" style="margin-top:6px"><b>Sans chantier (${lib.length})</b> : ${esc(lib.map(p=>p.name).join(', '))}</div>`:''}${ab.length?`<div class="muted small" style="margin-top:6px">Absents : ${esc(ab.map(p=>p.name).join(', '))}</div>`:''}</td>`}).join('')}</tr></tbody></table></div>
   ${legendHTML()}<p class="small muted">Une ligne par équipe : deux hommes sur le même chantier n’apparaissent qu’une fois. ★ = chantier ponctuel. « Incomplète » = moins de ${C.MIN} h dans la journée.</p>`;
     $$('.crewc').forEach(el=>el.onclick=()=>{S.person=el.dataset.p;S.view='day';setDay(el.dataset.d);renderNow()});
     $$('[name=tby]').forEach(i=>i.onchange=()=>{S.teamBy=i.value;renderNow()});return}
   const RW=r=>`<tr><td class="name">${esc(r.p.name)}<div class="muted small" style="font-weight:400">${esc(r.p.zone||'')}</div></td>${r.cells.map(c=>{
     if(c.conge)return`<td class="cell cg" data-p="${esc(r.p.name)}">${ceKind(r.p.name,c.d)?'Chômage éco.':'Absent'}</td>`;
     if(isIntem(r.p.zone,c.d))return`<td class="cell cg" data-p="${esc(r.p.name)}">Intempéries</td>`;
+    {const fr=fixRow(r.p.name,c.d);if(fr&&!c.tour)return`<td class="cell s-ok" data-p="${esc(r.p.name)}"><div class="h">${esc(fr.c)}</div>${fr.t?`<div>${esc(fr.t)}</div>`:''}<div class="muted small">saisi · ${esc((FXD()[c.d]||{}).debut||'')}</div></td>`}
     if(c.ferie)return`<td class="cell cg" data-p="${esc(r.p.name)}">Férié</td>`;
     if(c.out&&!c.tour)return`<td class="cell muted" data-p="${esc(r.p.name)}">—</td>`;
     const t=c.tour,qs=dayStatus(r.p,c.d);
@@ -1258,6 +1264,10 @@ function wxEval(zone,d){
   if(o.tmax>=p.heat)R.push(`chaleur ${Math.round(o.tmax)} °C`);else if(o.tmax>=p.heatVig)V.push(`chaleur ${Math.round(o.tmax)} °C`);
   return{lvl:R.length?2:V.length?1:0,reasons:R.concat(V),sum:`${Math.round(o.tmin)}–${Math.round(o.tmax)} °C · pluie ${r2(o.rain)} mm · rafales ${Math.round(o.gust)} km/h`,o};
 }
+const FXD=()=>ST.params.jourfix||{};
+function fixRow(n,d){const j=FXD()[d];return j&&j.rows?(j.rows.find(r=>r.name===n)||null):null}
+function fxHTML(d,ps){const j=FXD()[d],g=new Map();ps.forEach(p=>{const r=fixRow(p.name,d);if(!r)return;(g.get(r.c)||g.set(r.c,[]).get(r.c)).push(p.name.split(' ').slice(-1)[0]+(r.t?' ('+r.t+')':''))});
+  return`<div class="crewc" style="cursor:default;border-style:dashed"><b>${esc((j&&j.titre)||'Planning saisi')}</b><div class="muted small">saisi · début ${esc((j&&j.debut)||'')}</div>${[...g.entries()].map(([c,l])=>`<div><b>${esc(c)}</b> · ${l.length}<div class="muted small">${esc(l.join(', '))}</div></div>`).join('')}</div>`}
 const isIntem=(zone,d)=>Object.values(ST.intemperies).some(x=>x.date===d&&(x.zone===zone||x.zone==='*'));
 function wxChip(zone,d){
   if(isIntem(zone,d))return'<span class="tag w">Chômage intempéries déclaré</span>';
@@ -1945,6 +1955,7 @@ const dayTitle=d=>`${JOURS[dow(d)]} ${dlabY(d)}`;
 function blocksPersonDay(name,d){
   const p=person(name)||{},t=tour(name,d),w=wxEval(p.zone,d),out=[bHeader('Tournée du '+dayTitle(d).toLowerCase(),name,`${p.contrat||''} · ${p.zone||''}${w?' · météo : '+w.sum:''}`)];
   if(isIntem(p.zone,d))return out.concat(bBox('Chômage intempéries déclaré ce jour',K.warnbg,K.warn),bFooter());
+  {const fr=fixRow(name,d);if(fr&&!t)return out.concat(bBox('Planning saisi : '+fr.c+(fr.t?' · '+fr.t:'')+' · début '+((FXD()[d]||{}).debut||''),K.chip,K.mute),bFooter())}
   if(w&&w.lvl)out.push(bNote((w.lvl===2?'Alerte intempéries : ':'Vigilance météo : ')+w.reasons.join(', '),w.lvl===2?K.warn:K.hvink,18));
   if(congeDays(name).has(d))return out.concat(bBox(absLabel(name,d)+' ce jour',K.chip,K.mute),bFooter());
   if(D.feries[d])return out.concat(bBox('Jour férié · '+D.feries[d],K.chip,K.mute),bFooter());
@@ -1971,13 +1982,13 @@ function blocksTeamDay(zone,d){
   const ppl=ALLP().filter(p=>(!zone||p.zone===zone)&&visibleIn(p,[d]));const abs=[],free=[],out=[bHeader('Équipe · '+dayTitle(d),zone||'Toutes les zones')];
   if(D.feries[d])return out.concat(bBox('Jour férié · '+D.feries[d],K.chip,K.mute),bFooter());
   let W=0,n=0;const rows=[];
-  ppl.forEach(p=>{if(congeDays(p.name).has(d)){abs.push(p.name);return}const t=tour(p.name,d);if(!t){if(inContract(p,d))free.push(p.name);return}W+=t.work;n++});
+  const ci=[],fxl=[];ppl.forEach(p=>{if(congeDays(p.name).has(d)){abs.push(p.name);return}const t=tour(p.name,d);if(!t){if(inContract(p,d)){const fr=fixRow(p.name,d);if(fr)fxl.push(p.name+' ('+fr.c+(fr.t?', '+fr.t:'')+')');else if(isIntem(p.zone,d))ci.push(p.name);else free.push(p.name)}return}W+=t.work;n++});
   crewsOf(ppl.filter(p=>!congeDays(p.name).has(d)),d).forEach(g=>rows.push([g.names[0],g.t,crewName(g),g.names.map(q=>q.name)]));
   out.push(bStats([{v:String(n),l:'personnes au travail'},{v:hTxt(W),l:'de travail planifié'},{v:String(abs.length),l:'absents'}]));
   rows.forEach(([p,t,cn,cm])=>{out.push(bDayHead(cn,`${p.zone||''} · ${hTxt(t.work)} · fin ${clock(t.end)}`,t.over));
     t.stops.forEach(s=>{const inf=s.items.map(it=>itemInfo(it,p.name)),f=inf[0],pa=[...new Set(inf.flatMap(i=>i.partner))].filter(x=>!cm.includes(x));
       out.push(bRow([clock(s.arr),f.client+(f.site&&f.site!==f.client?' · '+f.site:''),[inf.map(i=>i.act).join(', '),f.adr,infoLine(f.pt),pa.length?'avec '+pa.join(', '):''].filter(Boolean).join(' · '),hTxt(s.work)],{ponct:s.items.some(i=>i.k==='ponct')}))})});
-  if(abs.length)out.push(bNote('Absents : '+abs.join(', ')));if(free.length)out.push(bNote('Sans chantier ce jour : '+free.join(', ')));
+  if(fxl.length)out.push(bNote(((FXD()[d]||{}).titre||'Planning saisi')+' · début '+((FXD()[d]||{}).debut||'')+' : '+fxl.join(', ')));if(ci.length)out.push(bNote('Chômage intempéries (CI) : '+ci.join(', ')));if(abs.length)out.push(bNote('Absents : '+abs.join(', ')));if(free.length)out.push(bNote('Sans chantier ce jour : '+free.join(', ')));
   return out.concat(bFooter());
 }
 function blocksTeamWeek(zone,m){
@@ -2546,6 +2557,8 @@ function renderManuel(){
    :`<p class="muted" style="margin:0">Aucun passage à placer : ${vide?'cochez d’abord des chantiers existants ci-dessus':'aucun passage'}.</p>`}</form>
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Passages placés à la main</h3>
    ${pins.length?`<div class="scroll"><table class="stack"><thead><tr><th>Jour</th><th>Passage</th><th>Ouvriers</th><th></th></tr></thead><tbody>${pins.map(x=>`<tr><td>${dlabY(x.date)}</td><td>${esc(lbl(String(x.n)))}</td><td class="small">${esc((x.team&&x.team.length?x.team:[x.person]).join(', '))}</td><td><button class="sm ghost" data-munpin="${esc(String(x.n))}">Libérer</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Aucun passage placé à la main.</p>'}</div>`;
+  {const fx=Object.entries(FXD()).filter(([k,v])=>v&&v.rows).sort();$('#manBody').insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:14px"><h3 style="margin-top:0">Plannings saisis (réels)</h3>${fx.length?`<p class="small muted" style="margin:0 0 8px">Ces ouvriers sont occupés ce jour-là et ne reçoivent pas d’autre chantier du planning automatique.</p><table class="stack"><thead><tr><th>Jour</th><th>Équipe</th><th>Détail</th><th></th></tr></thead><tbody>${fx.map(([k,v])=>{const g={};v.rows.forEach(r=>g[r.c]=(g[r.c]||0)+1);return`<tr><td>${dlabY(k)}</td><td>${esc(v.titre||'')} · début ${esc(v.debut||'')}</td><td class="small">${Object.entries(g).map(([c,n])=>esc(c)+' : '+n).join(' · ')}</td><td><button class="sm ghost" data-fxdel="${k}">Retirer</button></td></tr>`}).join('')}</tbody></table>`:'<p class="muted small" style="margin:0">Aucun.</p>'}</div>`);
+   $$('[data-fxdel]').forEach(b=>b.onclick=()=>{const o={...FXD()};delete o[b.dataset.fxdel];put('params','jourfix',o);toast('Planning saisi retiré. Ctrl+Z pour annuler')})}
   $$('input[name=manMode]').forEach(r=>r.onchange=()=>{put('params','mode',{...MODE(),base:r.value});toast(r.value==='vide'?'Planning vide : choisissez les chantiers à planifier':'Mode automatique rétabli')});
   $('#manIgn').onchange=e=>{put('params','mode',{...MODE(),ignoreDone:e.target.checked});toast('Planning recalculé')};
   $('#manQ').oninput=()=>{renderManuel();const q2=$('#manQ');q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)};
@@ -2873,10 +2886,18 @@ function renderSynthese(){
 }
 function route(){const h=location.hash.slice(1);S.tab=['synthese','planning','manuel','cdc','chomeco','skills','supp','clients','equipe','conges','meteo','marche','interroger','chantiers','machines','compare','restant'].includes(h)?h:'planning';renderNow()}
 window.addEventListener('hashchange',route);
-/* Chômage intempéries demandé pour le jeudi 10/12/2026 (toute l'équipe) : ajouté une seule fois, retirable ensuite dans Météo & intempéries */
-setTimeout(()=>{try{const sd=ST.params.seeds||{};if(sd.ci20261210)return;
-  const id='2026-12-10_tous';if(!ST.intemperies[id])put('intemperies',id,{date:'2026-12-10',zone:'*',motif:'Chômage intempéries (CI)',declared:new Date().toISOString()});
-  put('params','seeds',{...sd,ci20261210:true})}catch(e){}},3000);
+/* Chômage intempéries du jeudi 10/12/2026 et planning réel du mardi 8/12/2026 (équipe René) : ajoutés une seule fois, retirables ensuite */
+setTimeout(()=>{try{let sd={...(ST.params.seeds||{})};
+  if(!sd.ci20261210){const id='2026-12-10_tous';if(!ST.intemperies[id])put('intemperies',id,{date:'2026-12-10',zone:'*',motif:'Chômage intempéries (CI)',declared:new Date().toISOString()});sd.ci20261210=true}
+  if(!sd.jour20261208){const R=(name,nom,prenom,c,t)=>({name,nom,prenom,c,t:t||''});
+    put('params','jourfix',{...FXD(),'2026-12-08':{titre:'Équipe René',debut:'06:00',saisi:new Date().toISOString(),rows:[
+      R('Pierre Wollseifein','WOLFSEIFEN','Pierre','Elia'),R('Arnaud De Potter','DEPOTTER','Arnaud','Elia'),
+      R('Christian Schmitz','SCHMITZ','Christian','Sibelga'),R('Antonio Sosa','SOSSA','Antonio','Sibelga'),
+      R('Olivier Charlier','CHARLIERS','Olivier','Evere'),R('Jean-Philippe Colson','COLSON','Jeanphi','Evere','Tracteur'),R("Logan D'Hulst","D'HULST",'Logan','Evere'),R('Agostino Quarta','QUARTA','Agostino','Evere','Tracteur'),
+      R('Julien Sibille','SIBILLE','Julien','ML'),
+      R('Ali Cesur','CESURE','Ali','Défense'),R('Pierre Schroeders','SCHROEDERS','Pierre','Défense'),R('André Mossay','MOSSAY','André','Défense')]}});
+    sd.jour20261208=true}
+  put('params','seeds',sd)}catch(e){}},3000);
 $('#pSel').onchange=e=>{S.person=e.target.value;renderNow()};
 $('#zSel').onchange=e=>{S.zone=e.target.value;renderNow()};
 $('#wPrev').onclick=()=>{stepPeriod(-1);renderNow()};
