@@ -149,6 +149,21 @@ table.cal td{vertical-align:top}table.cal td.s-ok .h,table.cal td.s-inc .h{font-
 .acts2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.acts2 button,.acts2 a{min-height:32px;padding:3px 10px;font-size:13px}
 .it.done{opacity:.75;background:var(--okbg)}
 .wxh{display:block;font-weight:400;margin-top:3px}.wxh .tag{white-space:normal}
+
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+#mapBox{position:relative;height:72vh;min-height:440px;overflow:hidden;background:#17261d;border-radius:12px;border:1px solid var(--line);touch-action:none;cursor:grab;user-select:none}
+#mapBox.drag{cursor:grabbing}
+#mapTiles,#mapMk,#mapSvg{position:absolute;inset:0}#mapSvg{pointer-events:none}#mapTiles .mt{position:absolute;width:256px;height:256px;max-width:none;transition:opacity .2s;-webkit-user-drag:none}
+.mk{position:absolute;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 1px 4px rgba(0,0,0,.5);cursor:pointer;font:700 12px/20px system-ui,sans-serif;color:#fff;text-align:center;box-sizing:border-box}
+.mk.apx{border:2px dashed #fff}.mk.sm{width:13px;height:13px;border-width:1.5px}
+.mk.num{width:24px;height:24px;line-height:20px}
+.mk.sel{width:22px;height:22px;box-shadow:0 0 0 3px #fde047,0 1px 6px rgba(0,0,0,.6);z-index:3}.mk.num.sel{width:28px;height:28px;line-height:24px}
+.mk.depot{width:24px;height:24px;border-radius:6px;background:#fde047;color:#1a1a1a;line-height:20px;border:2px solid #1a1a1a;cursor:default}
+.mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}.mapctl button{width:38px;height:38px;min-height:0;padding:0;font-size:22px;line-height:1;border-radius:8px;background:var(--paper);border:1px solid var(--line);cursor:pointer}
+.mapat{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;max-width:90%}
+.mapmsg{position:absolute;left:10px;right:60px;bottom:30px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+.lg{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;background:#fff;border:2px solid #fff;box-shadow:0 0 0 1px #888}.lg.apx{background:#777;border:2px dashed #fff;box-shadow:0 0 0 1px #888}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}#mapBox{height:60vh}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -164,6 +179,7 @@ table.cal td{vertical-align:top}table.cal td.s-ok .h,table.cal td.s-inc .h{font-
     <a href="#planning" data-g="aff">Planning et tournées</a>
     <a href="#meteo" data-g="aff">Météo & intempéries</a>
     <a href="#restant" data-g="aff">Passages restants</a>
+    <a href="#carte" data-g="aff">Carte</a>
     <a href="#compare" data-g="aff">Comparatif 2025 / 2026</a>
     <a href="#interroger" data-g="aff">Interroger le tableau</a>
     <a href="#marche" data-g="sai">Marché & prestations</a>
@@ -338,6 +354,14 @@ table.cal td{vertical-align:top}table.cal td.s-ok .h,table.cal td.s-inc .h{font-
   </section>
   <section id="v-restant" hidden><div id="rstBody"></div></section>
   <section id="v-compare" hidden><div id="cmpBody"></div></section>
+  <section id="v-carte" hidden>
+    <div class="card" id="mapTools" style="margin-bottom:12px"></div>
+    <div class="mapwrap"><div id="mapBox"><div id="mapTiles"></div><svg id="mapSvg"></svg><div id="mapMk"></div>
+      <div class="mapctl"><button id="mapZin" aria-label="Zoom avant">+</button><button id="mapZout" aria-label="Zoom arrière">−</button></div>
+      <div class="mapmsg" id="mapMsg" hidden>Le fond de carte ne peut pas se charger ici (version en ligne ou hors connexion). Ouvrez le fichier html autonome avec internet : les repères sont déjà placés.</div>
+      <div class="mapat"><span id="mapZ"></span> · Imagerie © Esri, Maxar, Earthstar Geographics · plan © OpenStreetMap</div></div>
+    <aside id="mapSide"></aside></div>
+  </section>
   <section id="v-chomeco" hidden><div id="ceBody"></div></section>
   <section id="v-skills" hidden>
     <p class="muted small" style="margin:0 0 12px">Compétences et permis de chaque ouvrier, avec numéro et date d’expiration. Un permis expiré n’est plus compté. Quand un poste ou un client exige un permis (ex. nacelle, phytolicence pour la pulvérisation), le planning choisit de préférence un ouvrier qui l’a et signale « Compétence manquante » sinon. Une exigence n’est appliquée que si au moins un ouvrier a ce permis.</p>
@@ -2113,7 +2137,7 @@ function showErr(e){let b=$('#errBanner');if(!b){b=document.createElement('div')
 window.addEventListener('error',e=>showErr(e.error||e.message));window.addEventListener('unhandledrejection',e=>showErr(e.reason));
 function renderNow2(){
   if(!D)return;syncSites();ensureCalc();fillPeople();
-  const GRP=['synthese','planning','meteo','interroger','compare','restant'].includes(S.tab)?'aff':'sai';
+  const GRP=['synthese','planning','meteo','interroger','compare','restant','carte'].includes(S.tab)?'aff':'sai';
   $$('#grp button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.g===GRP));
   $$('nav a').forEach(a=>{a.hidden=a.dataset.g!==GRP;a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+S.tab)});
   if(S.tab==='synthese')renderSynthese();
@@ -2130,6 +2154,7 @@ function renderNow2(){
   if(S.tab==='manuel')renderManuel();
   if(S.tab==='cdc'){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,select,textarea')&&a.closest('#v-cdc')))renderCdc()}
   if(S.tab==='restant'){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,select')&&a.closest('#rstBody')))renderRestant()}
+  if(S.tab==='carte'){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,select')&&a.closest('#mapTools')))renderCarte()}
   if(S.tab==='compare'){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,select')&&a.closest('#cmpBody')))renderCompare()}
   if(S.tab==='chomeco'){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,select,textarea')&&a.closest('#ceBody')))renderChomeco()}
   if(S.tab==='skills'){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,select,textarea')&&a.closest('#skBody')))renderSkills()}
@@ -2721,6 +2746,188 @@ function renderRestant(){
     const ws=XLSX.utils.json_to_sheet(A.map(r=>({Secteur:r.s,Client:r.c,'N° client':r.k,'Site / poste':r.x,Activité:r.a,'Date de référence 2025':rstDate(r),'Date équivalente 2026':r.dt||'','État':r.late?'En retard':'À venir','Hommes 2025':r.g||'','Heures estimées':r.h||'',Remarque:r.fl})));
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Passages restants');XLSX.writeFile(wb,'Passages_restants.xlsx')};
 }
+/* ===== Carte satellite des chantiers (fond Esri World Imagery, sans bibliothèque externe) ===== */
+const MAPZC={'Bruxelles Nord + Flandre':'#2f9e44','Bruxelles Sud + BW':'#3b82f6','Peer':'#f59e0b','À définir':'#9ca3af'};
+const MAPDEPOT={lat:50.6437,lon:5.4905};
+S.map={col:'client',zone:'',cli:'',act:'',q:'',mode:'tous',day:today,who:'',base:'sat',lab:true,sel:null,view:null,drag:null};
+const MP={tiles:new Map(),ok:0,fail:0,list:[],route:[],raf:0,zt:0};
+const mWX=(lon,z)=>(lon+180)/360*256*2**z;
+const mWY=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
+const mLon=(x,z)=>x/(256*2**z)*360-180;
+const mLat=(y,z)=>{const n=Math.PI-2*Math.PI*y/(256*2**z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))};
+const mNorm=s=>cdcDe(String(s||'')).toLowerCase();
+let MCOL=null;
+function mapColors(){const by=new Map();[...SITES.values()].filter(s=>s&&s.pt!=null).forEach(s=>{(by.get(s.client)||by.set(s.client,[]).get(s.client)).push(s)});
+  const cl=[...by.keys()].sort((a,b)=>String(a).localeCompare(b,'fr'));MCOL=new Map();
+  cl.forEach((c,i)=>{const h=Math.round((i*137.508)%360),sites=by.get(c).sort((a,b)=>String(a.site).localeCompare(b.site,'fr')),sat=i%2?82:62;
+    MCOL.set(c,{h,sat,sites:new Map(sites.map((x,j)=>[x.pt,j])),n:sites.length})})}
+function mapColor(m){
+  if(m.ponct)return'#111827';
+  if(S.map.col==='zone')return MAPZC[m.zone]||MAPZC['À définir'];
+  if(!MCOL)mapColors();const c=MCOL.get(m.title);if(!c)return'#9ca3af';
+  const j=m.pt!=null&&c.sites.has(m.pt)?c.sites.get(m.pt):0,L=c.n>1?[46,58,36,66][j%4]:50;
+  return`hsl(${c.h} ${c.sat}% ${L}%)`}
+function mapDayStops(d){const m=new Map();ALLP().forEach(p=>{const t=tour(p.name,d);if(!t)return;t.stops.forEach(s=>{const e=m.get(s.key)||m.set(s.key,{key:s.key,loc:s.loc,names:[],work:0,items:[],arr:s.arr}).get(s.key);if(!e.names.includes(p.name))e.names.push(p.name);e.work+=s.work;s.items.forEach(i=>e.items.push(i));e.arr=Math.min(e.arr,s.arr)})});return m}
+function mapData(){
+  const f=S.map,out=[],route=[];let n=0;
+  const sites=[...SITES.values()].filter(s=>s&&s.pt!=null&&!REMC.has(s.client));
+  const mk=(s,extra)=>{const l=siteLoc(s.pt);return{id:'pt'+s.pt,pt:s.pt,lat:l.lat,lon:l.lon,q:l.exact?'gps':(l.approx?'zone':'cp'),cp:l.cp,zone:s.zone||'À définir',title:s.client||'',sub:s.site||'',...extra}};
+  if(f.mode==='tournee'){
+    const t=f.who?tour(f.who,f.day):null;
+    if(t){route.push({lat:MAPDEPOT.lat,lon:MAPDEPOT.lon});
+      t.stops.forEach((st,i)=>{const it=st.items[0],inf=itemInfo(it,f.who),pt=/^pt\d+$/.test(st.key)?+st.key.slice(2):null,s=pt!=null?SITES.get(pt):null;
+        const base=s?mk(s,{}):{id:st.key,pt:null,lat:st.loc.lat,lon:st.loc.lon,q:st.loc.exact?'gps':'cp',zone:'À définir',title:inf.client||'Chantier ponctuel',sub:inf.site||''};
+        out.push({...base,num:i+1,arr:st.arr,work:st.work,act:inf.act,names:[f.who],ponct:pt==null});route.push({lat:st.loc.lat,lon:st.loc.lon})})}
+    return{list:out,route,tour:t};
+  }
+  const day=f.mode==='jour'?mapDayStops(f.day):null;
+  const q=mNorm(f.q);
+  sites.forEach(s=>{
+    if(f.zone&&s.zone!==f.zone)return;if(f.cli&&s.client!==f.cli)return;if(f.act&&!(s.acts&&s.acts[f.act]))return;
+    if(q&&!mNorm([s.client,s.site,s.adr,s.ville,s.cp].join(' ')).includes(q))return;
+    const dd=day&&day.get('pt'+s.pt);
+    if(day&&!dd)return;
+    out.push(mk(s,dd?{num:++n,arr:dd.arr,work:dd.work,names:dd.names,act:[...new Set(dd.items.map(i=>itemInfo(i,dd.names[0]).act))].join(', ')}:{}));
+  });
+  if(day)day.forEach((e,k)=>{if(/^pt\d+$/.test(k))return;const inf=itemInfo(e.items[0],e.names[0]);if(f.zone||f.cli||f.act)return;out.push({id:k,pt:null,lat:e.loc.lat,lon:e.loc.lon,q:e.loc.exact?'gps':'cp',zone:'À définir',title:inf.client||'Chantier ponctuel',sub:inf.site||'',num:++n,arr:e.arr,work:e.work,names:e.names,act:inf.act,ponct:true})});
+  // écarte légèrement les repères superposés (même position)
+  const g=new Map();out.forEach(m=>{const k=m.lat.toFixed(4)+'|'+m.lon.toFixed(4);(g.get(k)||g.set(k,[]).get(k)).push(m)});
+  g.forEach(L=>{if(L.length<2)return;L.forEach((m,i)=>{if(!i){m.spread=true;return}const r=38*Math.sqrt(i),a=i*2.39996;m.spread=true;m.lat+=r*Math.cos(a)/111320;m.lon+=r*Math.sin(a)/(111320*Math.cos(m.lat*Math.PI/180))})});
+  return{list:out,route};
+}
+function mapFit(){
+  const box=$('#mapBox');if(!box)return;const W=box.clientWidth||800,H=box.clientHeight||500;
+  const pts=MP.list.map(m=>[m.lat,m.lon]).concat(MP.route.map(r=>[r.lat,r.lon]));
+  if(!pts.length){S.map.view={lat:50.75,lon:4.6,z:9};return}
+  const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),a=Math.min(...la),b=Math.max(...la),c=Math.min(...lo),d=Math.max(...lo);
+  let z=17;for(;z>6;z--){const w=Math.abs(mWX(d,z)-mWX(c,z)),h=Math.abs(mWY(a,z)-mWY(b,z));if(w<=W-90&&h<=H-90)break}
+  S.map.view={lat:(a+b)/2,lon:(c+d)/2,z};
+}
+function mapTileUrl(L,z,x,y){
+  if(L==='plan')return`https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+  if(L==='lab')return`https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}`;
+  return`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`}
+function mapDraw(){
+  const box=$('#mapBox');if(!box||!S.map.view)return;const W=box.clientWidth,H=box.clientHeight,v=S.map.view,z=v.z;
+  const x0=mWX(v.lon,z)-W/2,y0=mWY(v.lat,z)-H/2,n=2**z;
+  const layers=S.map.base==='plan'?['plan']:(S.map.lab?['sat','lab']:['sat']);const need=new Set();
+  const tx0=Math.floor(x0/256),tx1=Math.floor((x0+W)/256),ty0=Math.max(0,Math.floor(y0/256)),ty1=Math.min(n-1,Math.floor((y0+H)/256));
+  const tl=$('#mapTiles');
+  layers.forEach(L=>{for(let tx=tx0;tx<=tx1;tx++)for(let ty=ty0;ty<=ty1;ty++){
+    const k=L+'/'+z+'/'+tx+'/'+ty;need.add(k);let im=MP.tiles.get(k);
+    if(!im){im=new Image();im.className='mt';im.alt='';im.draggable=false;im.onload=()=>{MP.ok++;im.style.opacity=1;mapMsg()};im.onerror=()=>{MP.fail++;im.remove();mapMsg()};
+      im.src=mapTileUrl(L,z,((tx%n)+n)%n,ty);im.style.opacity=0;tl.appendChild(im);MP.tiles.set(k,im)}
+    im.style.left=Math.round(tx*256-x0)+'px';im.style.top=Math.round(ty*256-y0)+'px'}});
+  MP.tiles.forEach((im,k)=>{if(!need.has(k)){im.remove();MP.tiles.delete(k)}});
+  const px=(lat,lon)=>[mWX(lon,z)-x0,mWY(lat,z)-y0],sm=z<11;
+  let h='';const sel=S.map.sel;
+  MP.list.forEach((m,i)=>{const[x,y]=px(m.lat,m.lon);if(x<-30||y<-30||x>W+30||y>H+30)return;
+    const col=mapColor(m);
+    h+=`<div class="mk ${m.q==='gps'?'':'apx'} ${sm&&!m.num?'sm':''} ${m.num?'num':''} ${m.id===sel?'sel':''}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(m.title+' · '+m.sub)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${col}" title="${esc(m.title+' · '+m.sub)}">${m.num||''}</div>`});
+  if(MP.route.length){const[dx,dy]=px(MAPDEPOT.lat,MAPDEPOT.lon);h+=`<div class="mk depot" style="left:${dx.toFixed(1)}px;top:${dy.toFixed(1)}px" title="Dépôt (Grâce-Hollogne, position approximative)">D</div>`}
+  $('#mapMk').innerHTML=h;
+  const svg=$('#mapSvg');svg.setAttribute('width',W);svg.setAttribute('height',H);
+  if(MP.route.length>1){const P=MP.route.map(r=>px(r.lat,r.lon));
+    svg.innerHTML=`<polyline points="${P.slice(0,2).map(p=>p.join(',')).join(' ')}" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="6 6" opacity=".95"/><polyline points="${P.slice(1).map(p=>p.join(',')).join(' ')}" fill="none" stroke="#fde047" stroke-width="3.5" stroke-linejoin="round" opacity=".95"/>`}else svg.innerHTML='';
+  $('#mapZ').textContent='z'+z;
+}
+function mapMsg(){const el=$('#mapMsg');if(!el)return;el.hidden=!(MP.fail>=3&&MP.ok===0)}
+function mapZoom(dz,mx,my){const box=$('#mapBox'),v=S.map.view;if(!box||!v)return;const z2=Math.max(6,Math.min(18,v.z+dz));if(z2===v.z)return;
+  const W=box.clientWidth,H=box.clientHeight,ox=(mx==null?W/2:mx)-W/2,oy=(my==null?H/2:my)-H/2;
+  const cx=mWX(v.lon,v.z),cy=mWY(v.lat,v.z),la=mLat(cy+oy,v.z),lo=mLon(cx+ox,v.z);
+  const X=mWX(lo,z2),Y=mWY(la,z2);S.map.view={z:z2,lat:mLat(Y-oy,z2),lon:mLon(X-ox,z2)};mapDraw()}
+function mapLive(){return(S.map.view&&S.map.view.z)||0}
+function mapSideHTML(){
+  const f=S.map,C=ensureCalc(),m=MP.list.find(x=>x.id===f.sel);
+  if(m){
+    const s=m.pt!=null?SITES.get(m.pt):null,b=m.pt!=null?(ST.besoins['pt-'+m.pt]||{}):{};
+    const adr=s?[s.adr,[s.cp,s.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '):'';
+    const qual=m.q==='gps'?'<span class="pill ok">Position exacte (GPS)</span>':m.q==='cp'?`<span class="pill w">Approximative : centre du code postal ${esc(m.cp||'')}</span>`:'<span class="pill w">Très approximative : centre de la zone</span>';
+    const pass=s?[...P.values()].filter(p=>p.pt===m.pt).map(p=>({p,r:C.res.get(p.n)||{days:[]}})).filter(x=>x.r.days.length&&x.r.days[x.r.days.length-1].d>=today).sort((a,b)=>a.r.days[0].d.localeCompare(b.r.days[0].d)):[];
+    const acts=s?Object.keys(s.acts||{}):[];
+    const dest=m.q==='gps'?`${m.lat.toFixed(5)},${m.lon.toFixed(5)}`:encodeURIComponent((adr||m.sub)+', Belgique');
+    const info=m.pt!=null&&typeof infoLine==='function'?infoLine(m.pt):'';
+    return`<div class="card"><div class="bar" style="margin:0 0 6px"><h3 class="grow" style="margin:0"><span class="lg" style="background:${mapColor(m)};margin-right:6px"></span>${esc(m.title)}</h3><button class="sm ghost" id="mapUnsel">Fermer</button></div>
+    <div><b>${esc(m.sub)}</b></div>${adr?`<div class="small muted" style="margin:2px 0 6px">${esc(adr)}</div>`:''}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><span class="pill" style="background:${MAPZC[m.zone]||'#999'};color:#fff">${esc(m.zone)}</span>${qual}${s&&s.statutContrat?`<span class="pill">${esc(s.statutContrat)}</span>`:''}</div>
+    ${m.num?`<p class="small" style="margin:6px 0"><b>${esc(dlab(f.day))}</b> · arrivée ${clock(m.arr)} · ${fh(m.work)} de travail${m.act?' · '+esc(m.act):''}<br>${esc((m.names||[]).join(', '))}</p>`:''}
+    ${acts.length?`<div class="small" style="margin:6px 0"><b>Activités :</b> ${acts.map(esc).join(', ')}</div>`:''}
+    ${s&&s.jard&&s.jard.length?`<div class="small" style="margin:6px 0"><b>Jardiniers attitrés :</b> ${s.jard.map(esc).join(', ')}</div>`:''}
+    ${info?`<div class="small muted" style="margin:6px 0">${esc(info)}</div>`:''}
+    ${pass.length?`<div class="small" style="margin:8px 0 2px"><b>Prochains passages</b></div><ul class="small" style="margin:0;padding-left:18px">${pass.slice(0,6).map(({p,r})=>`<li>${esc(dlab(r.days[0].d))}${r.days.length>1?' …':''} · ${esc(p.act)} ${esc(p.passage||'')}</li>`).join('')}</ul>${pass.length>6?`<div class="small muted">+ ${pass.length-6} autres</div>`:''}`:(s?'<div class="small muted" style="margin:6px 0">Aucun passage planifié à venir.</div>':'')}
+    <div class="bar" style="margin:12px 0 0;gap:8px"><a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${dest}">Itinéraire</a>${m.pt!=null?`<button class="sm" id="mapFiche">Fiche du site</button>${plansFor(m.pt).length?`<button class="sm ghost" id="mapPlans">Plans</button>`:''}`:''}</div></div>`;
+  }
+  const L=MP.list.filter(x=>x.num).sort((a,b)=>f.mode==='tournee'?a.num-b.num:a.arr-b.arr);
+  if(f.mode==='tournee'){
+    return`<div class="card"><h3 style="margin:0 0 6px">Tournée${f.who?' · '+esc(f.who):''}</h3>${!f.who?'<p class="muted small" style="margin:0">Choisissez un ouvrier et un jour.</p>':!L.length?`<p class="muted small" style="margin:0">Aucun chantier pour ${esc(f.who)} le ${esc(dlabY(f.day))}.</p>`:`<p class="small muted" style="margin:0 0 8px">${esc(dlabY(f.day))} · départ du dépôt (Grâce-Hollogne, position approximative) ${esc(ensureCalc().pr.depart||'06:00')}</p><ol style="margin:0;padding-left:20px">${L.map(m=>`<li data-sel="${esc(m.id)}" style="cursor:pointer;margin:0 0 8px"><b>${clock(m.arr)}</b> · ${esc(m.title)}<div class="small muted">${esc(m.sub)} · ${esc(m.act||'')} · ${fh(m.work)}</div></li>`).join('')}</ol>`}</div>`}
+  if(f.mode==='jour')return`<div class="card"><h3 style="margin:0 0 6px">Chantiers du ${esc(dlabY(f.day))}</h3>${L.length?`<ol style="margin:0;padding-left:20px">${L.map(m=>`<li data-sel="${esc(m.id)}" style="cursor:pointer;margin:0 0 8px"><b>${clock(m.arr)}</b> · ${esc(m.title)}<div class="small muted">${esc(m.sub)} · ${esc((m.names||[]).join(', '))}</div></li>`).join('')}</ol>`:'<p class="muted small" style="margin:0">Aucun chantier planifié ce jour (ou ouvriers en congé, en intempéries ou au planning saisi).</p>'}</div>`;
+  const cnt=new Map();MP.list.forEach(x=>{const e=cnt.get(x.title)||cnt.set(x.title,{n:0,m:x}).get(x.title);e.n++});
+  const leg=f.col==='zone'?Object.entries(MAPZC).map(([z,c])=>`<div class="small" style="margin:3px 0"><span class="lg" style="background:${c}"></span>${esc(z)}</div>`).join(''):
+    `<div style="max-height:46vh;overflow:auto">${[...cnt.entries()].sort((a,b)=>String(a[0]).localeCompare(b[0],'fr')).map(([c,e])=>`<div class="small lgrow" data-lgc="${esc(c)}" style="margin:3px 0;cursor:pointer"><span class="lg" style="background:${mapColor(e.m)}"></span>${esc(c)} <span class="muted">· ${e.n}</span></div>`).join('')||'<span class="muted small">Aucun chantier affiché.</span>'}</div><p class="small muted" style="margin:6px 0 0">Une couleur par client ; plusieurs sites d’un même client = nuances proches. Cliquez sur un client pour ne garder que lui.</p>`;
+  return`<div class="card"><h3 style="margin:0 0 6px">Légende · ${f.col==='zone'?'par zone':'par client'}</h3>${leg}<div class="small" style="margin:10px 0 2px"><span class="lg"></span>Bordure pleine : position GPS exacte</div><div class="small"><span class="lg apx"></span>Bordure en pointillés : position approximative (centre du code postal)</div><p class="small muted" style="margin:10px 0 0">Cliquez sur un repère pour voir le site. Glissez pour déplacer, molette ou boutons + / − pour zoomer. « Localiser les adresses » (internet requis) remplace les positions approximatives par des positions exactes.</p></div>`;
+}
+function mapBindSide(){
+  const s=$('#mapSide');s.innerHTML=mapSideHTML();
+  $('#mapUnsel')&&($('#mapUnsel').onclick=()=>{S.map.sel=null;mapDraw();mapBindSide()});
+  $('#mapFiche')&&($('#mapFiche').onclick=()=>{const m=MP.list.find(x=>x.id===S.map.sel);if(m&&m.pt!=null)openSite(m.pt)});
+  $('#mapPlans')&&($('#mapPlans').onclick=()=>{const m=MP.list.find(x=>x.id===S.map.sel);if(m&&m.pt!=null)openPlans(m.pt)});
+  s.querySelectorAll('[data-sel]').forEach(li=>li.onclick=()=>mapSelect(li.dataset.sel,true));
+  s.querySelectorAll('[data-lgc]').forEach(el=>el.onclick=()=>{const c=el.dataset.lgc;$('#mpCli').value=c;S.map.cli=c;mapRefresh(true)});
+}
+function mapSelect(id,center){S.map.sel=id;const m=MP.list.find(x=>x.id===id);
+  if(m&&center){const v=S.map.view;S.map.view={...v,lat:m.lat,lon:m.lon,z:Math.max(v.z,14)}}
+  mapDraw();mapBindSide()}
+function mapRefresh(fit){
+  mapColors();const d=mapData();MP.list=d.list;MP.route=d.route;
+  const nx=MP.list.filter(m=>m.q==='gps').length,na=MP.list.length-nx;
+  $('#mapStat').innerHTML=`<b>${MP.list.length}</b> chantier${MP.list.length>1?'s':''} affiché${MP.list.length>1?'s':''} · ${nx} position${nx>1?'s':''} exacte${nx>1?'s':''}${na?` · <span style="color:var(--warn)">${na} approximative${na>1?'s':''}</span>`:''}`;
+  if(S.map.sel&&!MP.list.some(m=>m.id===S.map.sel))S.map.sel=null;
+  if(fit||!S.map.view)mapFit();
+  mapDraw();mapBindSide();
+}
+function renderCarte(){
+  const f=S.map,T=$('#mapTools');
+  if(!T.dataset.built){
+    const sites=[...SITES.values()].filter(s=>s&&!REMC.has(s.client));
+    const cli=[...new Set(sites.map(s=>s.client))].sort((a,b)=>String(a).localeCompare(b,'fr'));
+    const acts=[...new Set(sites.flatMap(s=>Object.keys(s.acts||{})))].sort((a,b)=>a.localeCompare(b,'fr'));
+    const zones=[...new Set(sites.map(s=>s.zone).filter(Boolean))];
+    T.innerHTML=`<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+     <label>Affichage<select id="mpMode"><option value="tous">Tous les sites</option><option value="jour">Chantiers d’un jour</option><option value="tournee">Tournée d’un ouvrier</option></select></label>
+     <label id="mpDayL">Jour<input type="date" id="mpDay"></label>
+     <label id="mpWhoL">Ouvrier<select id="mpWho"><option value="">—</option>${PEOPLE.filter(p=>!p.virtual).map(p=>`<option>${esc(p.name)}</option>`).join('')}</select></label>
+     <label class="mpf">Zone<select id="mpZone"><option value="">Toutes</option>${zones.map(z=>`<option>${esc(z)}</option>`).join('')}</select></label>
+     <label class="mpf">Client<select id="mpCli"><option value="">Tous</option>${cli.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
+     <label class="mpf">Activité<select id="mpAct"><option value="">Toutes</option>${acts.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>
+     <label class="mpf">Recherche<input id="mpQ" type="search" placeholder="client, site, commune, code postal"></label></div>
+     <div class="bar" style="margin:10px 0 0;gap:12px"><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="radio" name="mpBase" value="sat" checked style="width:18px;min-height:18px"> Satellite</label><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="radio" name="mpBase" value="plan" style="width:18px;min-height:18px"> Plan</label><label style="display:flex;gap:6px;align-items:center;font-weight:500">Couleurs <select id="mpCol" style="width:auto"><option value="client">par client</option><option value="zone">par zone</option></select></label><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="mpLab" checked style="width:18px;min-height:18px"> Noms de lieux</label><button class="sm" id="mpGeo">Localiser les adresses</button><button class="sm ghost" id="mpFit">Recentrer</button><span class="small grow" id="mapStat"></span></div>`;
+    T.dataset.built='1';
+    const upd=fit=>{f.mode=$('#mpMode').value;f.day=$('#mpDay').value||today;f.who=$('#mpWho').value;f.zone=$('#mpZone').value;f.cli=$('#mpCli').value;f.act=$('#mpAct').value;f.q=$('#mpQ').value;mapShow();mapRefresh(fit)};
+    ['mpMode','mpDay','mpWho','mpZone','mpCli','mpAct'].forEach(id=>$('#'+id).onchange=()=>upd(true));
+    $('#mpQ').oninput=()=>{clearTimeout(MP.zt);MP.zt=setTimeout(()=>upd(true),250)};
+    $$('input[name=mpBase]').forEach(r=>r.onchange=()=>{f.base=r.value;MP.tiles.forEach(im=>im.remove());MP.tiles.clear();MP.ok=0;MP.fail=0;mapDraw()});
+    $('#mpLab').onchange=e=>{f.lab=e.target.checked;MP.tiles.forEach(im=>im.remove());MP.tiles.clear();mapDraw()};
+    $('#mpCol').onchange=e=>{f.col=e.target.value;mapDraw();mapBindSide()};
+    $('#mpFit').onclick=()=>{mapFit();mapDraw()};
+    $('#mpGeo').onclick=async e=>{await geocodeAll(e.target);mapRefresh(false)};
+    const box=$('#mapBox');
+    $('#mapZin').onclick=()=>mapZoom(1);$('#mapZout').onclick=()=>mapZoom(-1);
+    box.addEventListener('wheel',e=>{e.preventDefault();const t=Date.now();if(t-(MP.wt||0)<180)return;MP.wt=t;const r=box.getBoundingClientRect();mapZoom(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+    box.addEventListener('dblclick',e=>{if(e.target.closest('.mk,.mapctl'))return;const r=box.getBoundingClientRect();mapZoom(1,e.clientX-r.left,e.clientY-r.top)});
+    box.addEventListener('pointerdown',e=>{if(e.target.closest('.mk,.mapctl'))return;const v=S.map.view;if(!v)return;f.drag={x:e.clientX,y:e.clientY,v:{...v},moved:false};box.setPointerCapture(e.pointerId);box.classList.add('drag')});
+    box.addEventListener('pointermove',e=>{const dr=f.drag;if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;if(Math.abs(dx)+Math.abs(dy)>3)dr.moved=true;
+      const z=dr.v.z;S.map.view={z,lat:mLat(mWY(dr.v.lat,z)-dy,z),lon:mLon(mWX(dr.v.lon,z)-dx,z)};if(!MP.raf)MP.raf=requestAnimationFrame(()=>{MP.raf=0;mapDraw()})});
+    const end=()=>{if(f.drag){f.drag=null;box.classList.remove('drag')}};box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+    $('#mapMk').addEventListener('click',e=>{const el=e.target.closest('.mk[data-i]');if(!el)return;const m=MP.list[+el.dataset.i];if(m)mapSelect(m.id,false)});
+    $('#mapMk').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const el=e.target.closest('.mk[data-i]');if(!el)return;e.preventDefault();const m=MP.list[+el.dataset.i];if(m)mapSelect(m.id,false)});
+    window.addEventListener('resize',()=>{if(S.tab==='carte')mapDraw()});
+    $('#mpDay').value=f.day;
+  }
+  mapShow();
+  mapRefresh(!f.view);
+}
+function mapShow(){const m=S.map.mode;$('#mpDayL').hidden=m==='tous';$('#mpWhoL').hidden=m!=='tournee';$$('.mpf').forEach(l=>l.hidden=m==='tournee')}
+
 function renderChomeco(){
   const C=ensureCalc(),S0=ceSet(),props=ceProposals(),Y=PLANYEAR;
   const months=[...new Set(props.map(x=>x.mon.slice(0,7)))];
@@ -2884,7 +3091,7 @@ function renderSynthese(){
   bindNotice($('#synBody'));
   $$('#synBody [data-goday]').forEach(el=>el.onclick=()=>{S.person=el.dataset.p;S.view='day';setDay(el.dataset.goday);location.hash='planning';renderNow()});
 }
-function route(){const h=location.hash.slice(1);S.tab=['synthese','planning','manuel','cdc','chomeco','skills','supp','clients','equipe','conges','meteo','marche','interroger','chantiers','machines','compare','restant'].includes(h)?h:'planning';renderNow()}
+function route(){const h=location.hash.slice(1);S.tab=['synthese','planning','manuel','cdc','chomeco','skills','supp','clients','equipe','conges','meteo','marche','interroger','chantiers','machines','compare','restant','carte'].includes(h)?h:'planning';renderNow()}
 window.addEventListener('hashchange',route);
 /* Chômage intempéries du jeudi 10/12/2026 et planning réel du mardi 8/12/2026 (équipe René) : ajoutés une seule fois, retirables ensuite */
 setTimeout(()=>{try{let sd={...(ST.params.seeds||{})};
