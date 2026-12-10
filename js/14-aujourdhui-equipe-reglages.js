@@ -25,6 +25,13 @@ function todoList(d0){
    const mk=(arr,lvl)=>{if(!arr.length)return;const n=arr.reduce((a,d)=>a+byD.get(d).n,0),miss=arr.reduce((a,d)=>a+byD.get(d).miss,0);
      L.push({lvl,d:arr[0],t:`${n} journée${n>1?'s':''} incomplète${n>1?'s':''} ${lvl===2?'dans les 3 prochains jours':'dans les 2 semaines'}`,s:`${arr.map(dshort).join(' · ')} · il manque ${fh(miss)} au total`,btn:'Ouvrir le '+dshort(arr[0]),go:{hash:'planning',day:arr[0],view:'day',person:'__team'}})};
    mk(urg,2);mk(lat,1)}
+  {const pc=pastToConfirm(d0);if(pc.length)L.push({lvl:1,d:pc[0].last,t:`${pc.length} passage${pc.length>1?'s':''} passé${pc.length>1?'s':''} à confirmer`,s:'Terminés comme prévu ? Le planning se met à jour dès que vous confirmez · '+pc.slice(0,3).map(x=>x.p.client).join(' · ')+(pc.length>3?' …':''),btn:'Confirmer',confirm:1})}
+  {const pr=ceProposals().filter(x=>x.mon<=lim14&&add(x.mon,4)>=d0);
+   if(pr.length){let lw='';C.cal.forEach(m=>m.forEach((c,d)=>{if(c.items.length&&d>lw)lw=d}));
+     const who=[...new Set(pr.map(x=>x.person))],nd=pr.reduce((a,x)=>a+x.days.length,0),fin=lw&&lw<lim14;
+     L.push({lvl:fin?2:1,d:pr[0].mon,t:fin?`Plus de chantier planifié après le ${dlab(lw)} : chômage économique à valider`:`Chômage économique à valider : ${who.length} ouvrier${who.length>1?'s':''}`,s:`${nd} jour${nd>1?'s':''} sans chantier sur ${who.length} ouvrier${who.length>1?'s':''}, hors semaines obligatoires de couleur (protégées) · ${who.slice(0,3).join(', ')}${who.length>3?' …':''}`,btn:'Voir les propositions',go:{hash:'chomeco'}})}}
+  {const mand=new Map();PEOPLE.forEach(p=>{if(!ceEligible(p))return;for(let d=d0;d<=lim14;d=add(d,1)){if(!isWorkDay(d)||!ceProt(p.name,d)||!inContract(p,d)||congeBase(p.name).has(d)||tour(p.name,d)||fixRow(p.name,d))continue;(mand.get(p.name)||mand.set(p.name,[]).get(p.name)).push(d)}});
+   if(mand.size)L.push({lvl:1,d:[...mand.values()][0][0],t:`Semaine obligatoire sans chantier : ${mand.size} ouvrier${mand.size>1?'s':''}`,s:'Ils doivent travailler cette semaine (couleur obligatoire) : prévoir un chantier, une formation ou l’entretien du matériel · '+[...mand.keys()].slice(0,4).join(', ')+(mand.size>4?' …':''),btn:'Voir l’équipe',go:{hash:'chomeco'}})}
   Object.values(ST.competences).filter(c=>c&&c.expiry&&PEOPLE.some(p=>p.name===c.person)&&expState(c)).forEach(c=>{const ex=expState(c)==='exp';L.push({lvl:ex?2:1,d:c.expiry,t:`${typeLabel(c.type)} · ${c.person}`,s:ex?'Expiré le '+dlab(c.expiry):'À renouveler avant le '+dlab(c.expiry),btn:'Voir',go:{hash:'skills'}})});
   const nc=[...C.res.values()].filter(r=>String(r.status).startsWith('À chiffrer')).length;
   if(nc)L.push({lvl:0,t:`${nc} passages à chiffrer`,s:'Heures non saisies pour ces postes : ils restent sans durée dans le planning',btn:'Chiffrer',go:{hash:'marche'}});
@@ -39,7 +46,7 @@ function renderToday(){
   const gs=crewsOf(work,d).sort((a,b)=>String(a.names[0].zone||'').localeCompare(String(b.names[0].zone||''))||crewName(a).localeCompare(crewName(b)));
   const fxs=ppl.filter(p=>!tour(p.name,d)&&fixRow(p.name,d)),abs=ppl.filter(p=>!p.virtual&&C.cg.get(p.name)?.has(d)),ci=ppl.some(p=>!p.virtual&&isIntem(p.zone,d)&&inContract(p,d));
   const crew=g=>{const t=g.t,nm=g.names[0].name;const sts=t.stops.map(s=>{const f=itemInfo(s.items[0],nm),acts=[...new Set(s.items.map(i=>itemInfo(i,nm).act))].join(', ');
-      return`<div class="tstop"><span class="hr">${clock(s.arr)}</span><i class="cdot" style="background:${clientColor(f.client)}"></i><b>${esc(f.client||'')}</b>${f.site&&f.site!==f.client?' · '+esc(f.site):''}<div class="small muted" style="margin-left:56px">${esc(acts)} · ${fh(s.work)}</div></div>`}).join('');
+      return`<div class="tstop"><span class="hr">${clock(s.arr)}</span><i class="cdot" style="background:${clientColor(f.client)}"></i><b>${esc(f.client||'')}</b>${f.site&&f.site!==f.client?' · '+esc(f.site):''}<div class="small muted" style="margin-left:56px">${esc(acts)} · ${fh(s.work)}${s.items.filter(i=>i.k==='rec'&&!i.done&&!ST.realisations['n'+i.n]).map(i=>` <button class="sm ghost qfin" data-qf="${esc(i.n)}" data-qd="${d}">Terminé${s.items.length>1?' · '+esc(itemInfo(i,nm).act):''}</button>`).join('')}</div></div>`}).join('');
     const inc=t.work+(C.pr.inclTrav?t.travel:0)<C.minD(d)-0.01;
     return`<div class="tcard" data-p="${esc(nm)}" style="border-left-color:${clientColor(itemInfo(t.stops[0].items[0],nm).client)}"><div class="bar" style="margin:0 0 4px;gap:6px"><b class="grow">${esc(crewName(g))}</b><span class="pill">${g.names.length} homme${g.names.length>1?'s':''}</span>${inc?'<span class="pill w">incomplète</span>':''}</div>${sts}<div class="small muted">${esc(g.names[0].zone||'')} · ${fh(t.work)} de travail</div></div>`};
   el.innerHTML=`<div class="bar" style="margin-bottom:4px"><h2 class="grow" style="margin:0">${d===today?'Aujourd’hui':'Jour affiché'} · ${esc(dayTitle(d))}</h2><button id="tdPrev" aria-label="Jour précédent">←</button><button id="tdNext" aria-label="Jour suivant">→</button>${d!==dF?'<button class="ghost" id="tdNow">Revenir à '+(dF===today?'aujourd’hui':dshort(dF))+'</button>':''}</div>
@@ -60,8 +67,10 @@ function renderToday(){
   const nw=$('#tdNow');if(nw)nw.onclick=()=>{S.todayD=dF;renderToday()};const ta=$('#tdAll');if(ta)ta.onclick=()=>{S.todoAll=!S.todoAll;renderToday()};
   $$('#todayBody [data-todo]').forEach(b=>b.onclick=()=>{const x=shown[+b.dataset.todo];
     if(x.prev){put('prevenus',x.prev,{key:x.prev,at:new Date().toISOString()});toast('Noté : client prévenu')}
+    else if(x.confirm)openConfirm();
     else if(x.more){$('#synDet').open=true;$('#synDet').scrollIntoView({behavior:'smooth'})}
     else if(x.go)goTo(x.go)});
+  $$('#todayBody .qfin').forEach(b=>b.onclick=e=>{e.stopPropagation();const n=[...P.keys()].find(k=>String(k)===b.dataset.qf);if(n!=null&&quickReal(n,b.dataset.qd,'done'))toast('Passage terminé : planning recalculé. Ctrl+Z pour annuler')});
   $$('#todayBody .tcard[data-p]').forEach(c=>c.onclick=()=>{S.person=c.dataset.p;S.view='day';setDay(d);location.hash='planning';renderNow()});
   renderSynthese();
 }

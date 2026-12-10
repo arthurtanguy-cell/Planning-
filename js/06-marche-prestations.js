@@ -239,6 +239,31 @@ function openReal(nRaw,dDef,who){
   $('#rlDel')&&($('#rlDel').onclick=()=>{del('realisations','n'+n);closeOv();toast('Saisie annulée')});
 }
 
+// ---------- confirmation rapide des passages (fait / pas fait) ----------
+function quickReal(n,d,mode){
+  /* mode : 'done' = passage terminé (les jours restants sont libérés) · 'prog' = avancement comme prévu, il reste du travail · 'none' = pas fait, replanifié à partir du lendemain */
+  const C=ensureCalc(),p=P.get(n),r=C.res.get(n);if(!p||!r||ST.realisations['n'+n])return false;
+  const ds=r.days.filter(x=>x.d<=d),team=[...new Set(ds.flatMap(x=>x.team||[]))];if(!team.length)return false;
+  const h=mode==='none'?0:ds.reduce((a,x)=>a+x.h*x.team.length,0);
+  put('realisations','n'+n,{n:String(n),pt:p.pt,act:p.act,passage:p.passage,client:p.client,done:mode==='done',date:d,hours:r2(h),team,note:mode==='done'?'Confirmé comme prévu':mode==='prog'?'Avancement confirmé comme prévu':'Pas fait : replanifié',at:new Date().toISOString()});return true}
+function pastToConfirm(d0){
+  const C=ensureCalc(),out=[],lo=add(d0,-21);
+  C.res.forEach((r,n)=>{if(ST.realisations['n'+n]||r.real||r.status==='Réalisé')return;const p=P.get(n);if(!p||p.hors||!r.days||!r.days.length)return;
+    const ds=r.days.filter(x=>x.d<d0&&x.d>=lo&&x.team&&x.team.length);if(!ds.length)return;
+    out.push({n,p,r,last:ds.at(-1).d,team:[...new Set(ds.flatMap(x=>x.team))],h:ds.reduce((a,x)=>a+x.h*x.team.length,0),full:ds.length===r.days.length})});
+  return out.sort((a,b)=>a.last.localeCompare(b.last)||String(a.p.client).localeCompare(b.p.client))}
+function openConfirm(){
+  const L=pastToConfirm(nextWork(today)),md=x=>x.full?'done':'prog';
+  $('#ovBody').innerHTML=`<div class="bar"><h2 class="grow">Passages passés à confirmer (${L.length})</h2><button id="ovX">Fermer</button></div>
+  <p class="muted" style="margin-top:0">Ces passages étaient prévus avant aujourd’hui. « Fait » confirme ce qui était prévu (le passage est terminé s’il n’avait plus de jour à venir, sinon le reste est replanifié). « Pas fait » remet tout dans le planning à partir de demain.</p>
+  ${L.length?`<div class="bar" style="margin:0 0 8px"><button class="pri sm" id="cfAll">Tout confirmer comme prévu</button></div>`:''}
+  ${L.map(x=>`<div class="todo l0"><div class="grow"><b>${esc(x.p.client)}</b> · ${esc(x.p.act)}${x.p.passage?' '+esc(x.p.passage):''}<div class="small muted">${esc(dshort(x.last))} · ${esc(x.team.join(', '))} · ${fh(x.h)}${x.full?'':' · il reste des jours à venir'}</div></div><button class="sm pri" data-cfy="${esc(x.n)}">Fait</button><button class="sm ghost" data-cfn="${esc(x.n)}">Pas fait</button></div>`).join('')||'<p class="muted">Rien à confirmer.</p>'}`;
+  $('#ov').classList.add('on');$('#ovX').onclick=closeOv;
+  const again=msg=>{const l=pastToConfirm(nextWork(today));if(l.length)openConfirm();else closeOv();toast(msg)};
+  $$('#ovBody [data-cfy]').forEach(b=>b.onclick=()=>{const x=L.find(y=>String(y.n)===b.dataset.cfy);if(x&&quickReal(x.n,x.last,md(x)))again('Confirmé : planning recalculé')});
+  $$('#ovBody [data-cfn]').forEach(b=>b.onclick=()=>{const x=L.find(y=>String(y.n)===b.dataset.cfn);if(x&&quickReal(x.n,x.last,'none'))again('Remis dans le planning à partir de demain')});
+  const all=$('#cfAll');if(all)all.onclick=()=>{L.forEach(x=>quickReal(x.n,x.last,md(x)));closeOv();toast(L.length+' passages confirmés : planning recalculé. Ctrl+Z pour annuler')}}
+
 // ---------- plans des sites ----------
 let ASSETS=null;
 const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('laurenty-plans',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
