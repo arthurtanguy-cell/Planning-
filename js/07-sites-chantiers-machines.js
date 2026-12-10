@@ -164,7 +164,7 @@ $('#cDel').onclick=()=>{const b=$('#cDel');if(b.dataset.c!=='1'){b.dataset.c='1'
   b.dataset.c='';b.textContent='Supprimer';del('chantiers',S.editC);toast('Chantier supprimé');resetC()};
 function renderChantiers(){
   const flt=$('#cFilt').value;
-  const L=chantiers().filter(c=>flt==='tous'||(flt==='avenir'?c.d2>=today:c.d2<today));
+  const L=chantiers().filter(c=>flt==='tous'||(flt==='avenir'?c.d2>=today&&c.statut!=='Réalisé'&&c.statut!=='Annulé':(c.d2<today||c.statut==='Réalisé'||c.statut==='Annulé')));
   $('#cList').innerHTML=L.length?L.map(c=>{const n=cDays(c).length,o=c.ouvriers||[];const nac=machines().some(m=>isNacelle(m)&&(c.machines||[]).includes(m.id));return`<div class="card ch"><div class="hd"><div><h3>${esc(c.client)}</h3><div class="muted">${esc(c.site)}${c.adr||c.ville?' · '+esc([c.adr,c.cp,c.ville].filter(Boolean).join(' ')):''}</div></div>
   <div style="text-align:right"><span class="pill ${c.statut==='Annulé'?'w':c.statut==='Prévu'?'o':'ok'}">${esc(c.statut)}</span><div class="num" style="font-size:20px;font-weight:600">${dlabY(c.d1)}${c.d2!==c.d1?' → '+dlabY(c.d2):''}</div></div></div>
   <div style="margin-top:6px">${(c.acts||[]).map(a=>`<span class="tag">${esc(a)}</span>`).join('')}<span class="tag">${n} j × ${fh(c.h)} × ${o.length} pers. = ${fh(n*c.h*o.length)}</span>${nac&&o.length<3?'<span class="tag w">Nacelle : 3 ouvriers requis</span>':''}</div>
